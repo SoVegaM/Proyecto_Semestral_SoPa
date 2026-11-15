@@ -5,13 +5,19 @@ import android.util.Log
 import com.example.app_gruposopa.data.local.db.GuardadoEntity
 import com.example.app_gruposopa.data.local.db.MasterMartiniDatabase
 import com.example.app_gruposopa.data.local.db.VistoEntity
+import com.example.app_gruposopa.data.remote.RetrofitInstance
+import com.example.app_gruposopa.data.remote.aErrorApi
+import com.example.app_gruposopa.data.remote.dto.aModelo
 import com.example.app_gruposopa.domain.model.Categorias
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
 import com.example.app_gruposopa.domain.model.Curso
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.domain.model.TipoContenido
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,19 +25,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-// Repositorio con los videos y cursos. Los guardados y vistos van en Room
+// Repositorio con los videos y cursos, que vienen del servidor.
+// Los guardados, las notas y los vistos van en Room, en el celular
 class ContenidosRepository {
 
     companion object {
         // Una sola instancia, así todas las pantallas ven los mismos datos
         val instance: ContenidosRepository by lazy { ContenidosRepository() }
 
+        // Datos de ejemplo SOLO para los Previews de Android Studio, que no se conectan al servidor.
+        // En la app los videos y cursos vienen de la API (tablas video y curso de MySQL)
+
         // Videos de técnica o usos de un insumo (el resto son recetas)
-        // Tiene que ir antes de LISTA_VIDEOS porque se usa al crearla
+        // Tiene que ir antes de VIDEOS_EJEMPLO porque se usa al crearla
         private val IDS_TECNICAS = setOf("v03", "v04", "v05", "v11", "v12", "v13", "v22", "v25")
 
-        // Videos del canal de YouTube de Master Martini
-        private val LISTA_VIDEOS: List<ContenidoMasterMartini> = listOf(
+        private val VIDEOS_EJEMPLO: List<ContenidoMasterMartini> = listOf(
             crearVideo("v01", "Leche Asada", "Bravo Crem Azucarada", "1:16", Categorias.cremas, "-tH8LKMzGN0"),
             crearVideo("v02", "Mousse frutilla", "Bravo Crem Azucarada", "0:38", Categorias.cremas, "q9gFPtzzZe4"),
             crearVideo("v03", "¿Cómo utilizar la crema vegetal?", "Bravo Crem Azucarada", "0:43", Categorias.cremas, "3n-h0n7Ttks"),
@@ -65,7 +74,7 @@ class ContenidosRepository {
         )
 
         // Cada curso agrupa videos por su id
-        private val LISTA_CURSOS: List<Curso> = listOf(
+        private val CURSOS_EJEMPLO: List<Curso> = listOf(
             Curso(
                 id = "c1",
                 titulo = "Pastelería y cremas",
@@ -131,6 +140,19 @@ class ContenidosRepository {
         }
     }
 
+    private val api by lazy { RetrofitInstance.api }
+
+    // Hasta que la app se conecta se usan los de ejemplo (así se ven los Previews)
+    private val _videos = MutableStateFlow(VIDEOS_EJEMPLO)
+    val videos: StateFlow<List<ContenidoMasterMartini>> = _videos.asStateFlow()
+
+    private val _cursos = MutableStateFlow(CURSOS_EJEMPLO)
+    val cursos: StateFlow<List<Curso>> = _cursos.asStateFlow()
+
+    private val _estadoCatalogo = MutableStateFlow<EstadoCarga>(EstadoCarga.Listo)
+    val estadoCatalogo: StateFlow<EstadoCarga> = _estadoCatalogo.asStateFlow()
+    private var trabajoCarga: Job? = null
+
     private var db: MasterMartiniDatabase? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     // Las escrituras van de a una y en orden, así dos toques seguidos no se cruzan
@@ -163,6 +185,10 @@ class ContenidosRepository {
         if (db != null) return
         val base = MasterMartiniDatabase.obtener(context)
         db = base
+        // En la app de verdad no se muestran los de ejemplo: se piden al servidor
+        _videos.value = emptyList()
+        _cursos.value = emptyList()
+        cargarCatalogo()
         scope.launch {
             launch {
                 base.guardadoDao().observarTodos().collect { lista ->
@@ -192,16 +218,38 @@ class ContenidosRepository {
         }
     }
 
-    fun obtenerVideos(): List<ContenidoMasterMartini> = LISTA_VIDEOS
-
-    fun obtenerVideoPorId(id: String): ContenidoMasterMartini? {
-        return LISTA_VIDEOS.find { it.id == id }
+    // Pide los videos y cursos al servidor. Se llama al abrir la app, al tocar Reintentar
+    // y cuando el admin cambia algo. Si ya hay una carga en curso no parte otra
+    fun cargarCatalogo() {
+        if (trabajoCarga?.isActive == true) return
+        trabajoCarga = scope.launch {
+            _estadoCatalogo.value = EstadoCarga.Cargando
+            try {
+                // Los dos pedidos van al mismo tiempo
+                val videos = async { api.obtenerVideos() }
+                val cursos = async { api.obtenerCursos() }
+                // Primero los videos: los cursos los buscan por id
+                _videos.value = videos.await().map { it.aModelo() }
+                _cursos.value = cursos.await().map { it.aModelo() }
+                _estadoCatalogo.value = EstadoCarga.Listo
+            } catch (e: Exception) {
+                Log.w("ContenidosRepository", "No se pudo cargar el catálogo", e)
+                // Si ya había datos se siguen mostrando, solo cambia el estado
+                _estadoCatalogo.value = EstadoCarga.Error(e.aErrorApi().mensaje)
+            }
+        }
     }
 
-    fun obtenerCursos(): List<Curso> = LISTA_CURSOS
+    fun obtenerVideos(): List<ContenidoMasterMartini> = _videos.value
+
+    fun obtenerVideoPorId(id: String): ContenidoMasterMartini? {
+        return _videos.value.find { it.id == id }
+    }
+
+    fun obtenerCursos(): List<Curso> = _cursos.value
 
     fun obtenerVideosPorIds(ids: List<String>): List<ContenidoMasterMartini> {
-        val map = LISTA_VIDEOS.associateBy { it.id }
+        val map = _videos.value.associateBy { it.id }
         return ids.mapNotNull { map[it] }
     }
 
@@ -239,6 +287,6 @@ class ContenidosRepository {
     }
 
     fun obtenerCursoPorVideoId(videoId: String): Curso? {
-        return LISTA_CURSOS.find { it.videoIds.contains(videoId) }
+        return _cursos.value.find { it.videoIds.contains(videoId) }
     }
 }

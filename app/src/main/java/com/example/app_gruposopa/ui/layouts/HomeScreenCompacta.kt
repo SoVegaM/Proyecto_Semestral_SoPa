@@ -31,6 +31,7 @@ fun HomeScreenCompacta(
     onMenuClick: () -> Unit = {}
 ) {
     val contenidos by viewModel.contenidosFiltrados.collectAsState()
+    val categorias by viewModel.categorias.collectAsState()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsState()
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
 
@@ -62,7 +63,7 @@ fun HomeScreenCompacta(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    viewModel.categorias.forEach { cat ->
+                    categorias.forEach { cat ->
                         ChipCategoria(
                             categoria = cat,
                             seleccionada = cat == categoriaSeleccionada,

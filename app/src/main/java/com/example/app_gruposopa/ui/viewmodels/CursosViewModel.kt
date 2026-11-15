@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.example.app_gruposopa.data.repository.ContenidosRepository
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
 import com.example.app_gruposopa.domain.model.Curso
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +14,9 @@ class CursosViewModel(
     private val repository: ContenidosRepository = ContenidosRepository.instance
 ) : ViewModel() {
 
-    val cursos = repository.obtenerCursos()
+    // Vienen del servidor (los carga ContenidosRepository al abrir la app)
+    val cursos: StateFlow<List<Curso>> = repository.cursos
+    val estado: StateFlow<EstadoCarga> = repository.estadoCatalogo
     val videosVistos: StateFlow<Set<String>> = repository.videosVistos
 
     private val _cursosExpandidos = MutableStateFlow<Set<String>>(emptySet())
@@ -32,5 +35,7 @@ class CursosViewModel(
     fun obtenerModulos(curso: Curso): List<ContenidoMasterMartini> {
         return repository.obtenerVideosPorIds(curso.videoIds)
     }
+
+    fun reintentar() = repository.cargarCatalogo()
 
 }

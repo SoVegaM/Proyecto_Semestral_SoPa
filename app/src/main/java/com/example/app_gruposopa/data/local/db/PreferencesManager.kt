@@ -26,6 +26,7 @@ data class ClavesPreferencias(
     val tamanoNegocio: Preferences.Key<String> = stringPreferencesKey("tamano_negocio"),
     val intereses: Preferences.Key<Set<String>> = stringSetPreferencesKey("intereses"),
     val fotoPerfil: Preferences.Key<String> = stringPreferencesKey("foto_perfil"),
+    // Ya no se usa (las inscripciones están en el servidor), se borra al cerrar sesión
     val eventosInscritos: Preferences.Key<Set<String>> = stringSetPreferencesKey("eventos_inscritos"),
     // Sesión: quién ingresó, según el servidor
     val usuarioId: Preferences.Key<Long> = longPreferencesKey("usuario_id"),
@@ -47,7 +48,6 @@ class PreferencesManager(private val context: Context) {
     val tamanoNegocio: Flow<String?> = context.dataStore.data.map { pref -> pref[claves.tamanoNegocio] }
     val intereses: Flow<Set<String>?> = context.dataStore.data.map { pref -> pref[claves.intereses] }
     val fotoPerfil: Flow<String?> = context.dataStore.data.map { pref -> pref[claves.fotoPerfil] }
-    val eventosInscritos: Flow<Set<String>> = context.dataStore.data.map { pref -> pref[claves.eventosInscritos] ?: emptySet() }
     // null si nadie ha ingresado
     val usuarioId: Flow<Long?> = context.dataStore.data.map { pref -> pref[claves.usuarioId] }
     val esAdmin: Flow<Boolean> = context.dataStore.data.map { pref -> pref[claves.rolUsuario] == "ADMIN" }
@@ -122,13 +122,6 @@ class PreferencesManager(private val context: Context) {
     suspend fun guardarFotoPerfil(ruta: String) {
         context.dataStore.edit { pref ->
             pref[claves.fotoPerfil] = ruta
-        }
-    }
-
-    suspend fun alternarEvento(id: String) {
-        context.dataStore.edit { pref ->
-            val actuales = pref[claves.eventosInscritos] ?: emptySet()
-            pref[claves.eventosInscritos] = if (id in actuales) actuales - id else actuales + id
         }
     }
 }

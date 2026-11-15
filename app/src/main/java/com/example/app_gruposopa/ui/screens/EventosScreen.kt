@@ -19,7 +19,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.app_gruposopa.navigation.AppScreen
 import com.example.app_gruposopa.ui.components.BarraNavegacionInferior
 import com.example.app_gruposopa.ui.theme.*
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.domain.model.Evento
+import com.example.app_gruposopa.ui.components.PantallaCargando
+import com.example.app_gruposopa.ui.components.PantallaError
 import com.example.app_gruposopa.ui.viewmodels.EventosViewModel
 
 // Vista 7 - Eventos y contacto
@@ -31,6 +34,18 @@ fun EventosScreen(
 ) {
     val context = LocalContext.current
     val inscritos by viewModel.inscritos.collectAsState()
+    val eventos by viewModel.eventos.collectAsState()
+    val estado by viewModel.estado.collectAsState()
+    val procesando by viewModel.procesando.collectAsState()
+    val mensaje by viewModel.mensaje.collectAsState()
+
+    // Avisos del ViewModel (inscrito, cancelado, sin cupos...)
+    LaunchedEffect(mensaje) {
+        mensaje?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
+            viewModel.mensajeMostrado()
+        }
+    }
 
     Scaffold(
         containerColor = GrisFondoSuave,
@@ -81,17 +96,34 @@ fun EventosScreen(
                     }
                 }
 
-                viewModel.eventos.forEach { evento ->
-                    val inscrito = evento.id in inscritos
-                    TarjetaEvento(
-                        evento = evento,
-                        inscrito = inscrito,
-                        onClick = {
-                            viewModel.alternarInscripcion(evento.id)
-                            val aviso = if (inscrito) "Inscripción cancelada" else "Inscrito con éxito a ${evento.titulo}"
-                            Toast.makeText(context, aviso, Toast.LENGTH_SHORT).show()
-                        }
+                // Los eventos vienen del servidor
+                when (val estadoActual = estado) {
+                    is EstadoCarga.Cargando -> PantallaCargando(
+                        texto = "Cargando eventos...",
+                        modifier = Modifier.heightIn(max = 240.dp)
                     )
+                    is EstadoCarga.Error -> PantallaError(
+                        mensaje = estadoActual.mensaje,
+                        onReintentar = viewModel::cargar,
+                        modifier = Modifier.heightIn(max = 360.dp)
+                    )
+                    is EstadoCarga.Listo -> {
+                        if (eventos.isEmpty()) {
+                            Text(
+                                "Por ahora no hay eventos programados.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = NegroLetra.suave(0.7f)
+                            )
+                        }
+                        eventos.forEach { evento ->
+                            TarjetaEvento(
+                                evento = evento,
+                                inscrito = evento.id in inscritos,
+                                procesando = procesando == evento.id,
+                                onClick = { viewModel.alternarInscripcion(evento) }
+                            )
+                        }
+                    }
                 }
 
                 // Asesoría por WhatsApp
@@ -133,7 +165,9 @@ fun EventosScreen(
 }
 
 @Composable
-private fun TarjetaEvento(evento: Evento, inscrito: Boolean, onClick: () -> Unit) {
+private fun TarjetaEvento(evento: Evento, inscrito: Boolean, procesando: Boolean, onClick: () -> Unit) {
+    // Sin cupos solo se puede cancelar, no inscribirse
+    val sinCupos = !inscrito && evento.cuposDisponibles <= 0
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Blanco),
@@ -146,9 +180,20 @@ private fun TarjetaEvento(evento: Evento, inscrito: Boolean, onClick: () -> Unit
         ) {
             Text(evento.titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = NegroLetra)
             Text(evento.detalle, style = MaterialTheme.typography.bodySmall, color = NegroLetra.suave(0.6f))
+            Text(
+                text = when {
+                    sinCupos -> "Sin cupos disponibles"
+                    evento.cuposDisponibles == 1 -> "Queda 1 cupo"
+                    else -> "Quedan ${evento.cuposDisponibles} cupos"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.SemiBold,
+                color = if (sinCupos) MaterialTheme.colorScheme.error else DoradoTexto
+            )
 
             Button(
                 onClick = onClick,
+                enabled = !procesando && !sinCupos,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (inscrito) DoradoTexto else VerdeFondo
                 ),
@@ -157,11 +202,15 @@ private fun TarjetaEvento(evento: Evento, inscrito: Boolean, onClick: () -> Unit
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
             ) {
-                Text(
-                    text = if (inscrito) "✓ Inscrito" else "Inscribirme",
-                    color = Blanco,
-                    fontWeight = FontWeight.Bold
-                )
+                if (procesando) {
+                    CircularProgressIndicator(color = Blanco, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                } else {
+                    Text(
+                        text = if (inscrito) "✓ Inscrito" else "Inscribirme",
+                        color = Blanco,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

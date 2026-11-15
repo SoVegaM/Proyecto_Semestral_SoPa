@@ -15,7 +15,8 @@ data class EventoDTO(
 fun EventoDTO.aModelo() = Evento(
     id = id,
     titulo = titulo,
-    detalle = detalle
+    detalle = detalle,
+    cuposDisponibles = cuposDisponibles
 )
 
 // Agregar o editar un evento (admin). La fecha va como "2026-12-15"

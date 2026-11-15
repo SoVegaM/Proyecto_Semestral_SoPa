@@ -28,6 +28,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -209,6 +212,8 @@ private fun DialogoEditarPerfil(viewModel: PerfilViewModel, onCambiarFoto: () ->
     val errorNombre by viewModel.errorNombre.collectAsState()
     val detalle by viewModel.detalleEditado.collectAsState()
     val errorDetalle by viewModel.errorDetalle.collectAsState()
+    val guardando by viewModel.guardando.collectAsState()
+    val errorServidor by viewModel.errorServidor.collectAsState()
 
     AlertDialog(
         onDismissRequest = viewModel::cerrarEdicion,
@@ -249,14 +254,28 @@ private fun DialogoEditarPerfil(viewModel: PerfilViewModel, onCambiarFoto: () ->
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Cambiar foto de perfil")
                 }
+                // Si el servidor no pudo guardar
+                errorServidor?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = viewModel::guardarEdicion,
+                enabled = !guardando,
                 colors = ButtonDefaults.buttonColors(containerColor = VerdeFondo)
             ) {
-                Text("Guardar")
+                if (guardando) {
+                    CircularProgressIndicator(color = Blanco, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                } else {
+                    Text("Guardar")
+                }
             }
         },
         dismissButton = {

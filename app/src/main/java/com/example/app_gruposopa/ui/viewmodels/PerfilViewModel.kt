@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.local.PreferencesManager
+import com.example.app_gruposopa.data.remote.aErrorApi
+import com.example.app_gruposopa.data.repository.UsuarioRepository
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,12 +17,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 // Vista 8 - Datos del perfil y validación del cuadro de editar
 class PerfilViewModel(application: Application) : AndroidViewModel(application) {
 
     private val preferencesManager = PreferencesManager(application)
+    private val repository = UsuarioRepository()
 
     val nombre: StateFlow<String> = preferencesManager.nombreUsuario
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
@@ -41,6 +44,12 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     private val _errorDetalle = MutableStateFlow<String?>(null)
     val errorDetalle: StateFlow<String?> = _errorDetalle.asStateFlow()
 
+    // Mientras se guarda en el servidor, y su mensaje si falla (null = no se ve)
+    private val _guardando = MutableStateFlow(false)
+    val guardando: StateFlow<Boolean> = _guardando.asStateFlow()
+    private val _errorServidor = MutableStateFlow<String?>(null)
+    val errorServidor: StateFlow<String?> = _errorServidor.asStateFlow()
+
     // Aviso de abajo si no se pudo cambiar la foto (null = no se ve)
     private val _errorFoto = MutableStateFlow<String?>(null)
     val errorFoto: StateFlow<String?> = _errorFoto.asStateFlow()
@@ -50,6 +59,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         _detalleEditado.value = detalleNegocio.value
         _errorNombre.value = null
         _errorDetalle.value = null
+        _errorServidor.value = null
         _editando.value = true
     }
 
@@ -67,13 +77,36 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         _errorDetalle.value = validarDetalle(nuevo)
     }
 
+    // Primero se guarda en el servidor y, si resulta, también en el celular
     fun guardarEdicion() {
         _errorNombre.value = validarNombre(_nombreEditado.value)
         _errorDetalle.value = validarDetalle(_detalleEditado.value)
-        if (_errorNombre.value != null || _errorDetalle.value != null) return
+        if (_errorNombre.value != null || _errorDetalle.value != null || _guardando.value) return
         viewModelScope.launch {
-            preferencesManager.guardarPerfil(_nombreEditado.value.trim(), _detalleEditado.value.trim())
-            _editando.value = false
+            val usuarioId = preferencesManager.usuarioId.first()
+            if (usuarioId == null) {
+                _errorServidor.value = "Ingresa con tu cuenta para editar tu perfil"
+                return@launch
+            }
+            _guardando.value = true
+            _errorServidor.value = null
+            try {
+                // El servidor reemplaza todo el perfil, así que van también los datos del negocio
+                repository.actualizarPerfil(
+                    id = usuarioId,
+                    nombre = _nombreEditado.value,
+                    tipoNegocio = preferencesManager.tipoNegocio.first(),
+                    tamanoNegocio = preferencesManager.tamanoNegocio.first(),
+                    detalleNegocio = _detalleEditado.value,
+                    intereses = preferencesManager.intereses.first()?.toList().orEmpty()
+                )
+                preferencesManager.guardarPerfil(_nombreEditado.value.trim(), _detalleEditado.value.trim())
+                _editando.value = false
+            } catch (e: Exception) {
+                _errorServidor.value = e.aErrorApi().mensaje
+            } finally {
+                _guardando.value = false
+            }
         }
     }
 

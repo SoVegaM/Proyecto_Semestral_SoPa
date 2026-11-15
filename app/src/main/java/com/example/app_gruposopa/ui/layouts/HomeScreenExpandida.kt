@@ -34,6 +34,7 @@ fun HomeScreenExpandida(
     onMenuClick: () -> Unit = {}
 ) {
     val contenidos by viewModel.contenidosFiltrados.collectAsState()
+    val categorias by viewModel.categorias.collectAsState()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsState()
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
 
@@ -65,7 +66,7 @@ fun HomeScreenExpandida(
                 BuscadorContenidos(textoBusqueda, viewModel::onTextoBusquedaChange)
                 TituloSeccion("Especialidades")
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    viewModel.categorias.forEach { cat ->
+                    categorias.forEach { cat ->
                         ChipCategoria(
                             categoria = cat,
                             seleccionada = cat == categoriaSeleccionada,

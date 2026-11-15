@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.repository.ContenidosRepository
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
 import com.example.app_gruposopa.domain.model.Curso
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,10 +20,14 @@ class DetalleViewModel(
     private val repository: ContenidosRepository = ContenidosRepository.instance
 ) : ViewModel() {
 
-    private val _video = MutableStateFlow<ContenidoMasterMartini?>(null)
-    val video: StateFlow<ContenidoMasterMartini?> = _video.asStateFlow()
-
     private val _videoIdActual = MutableStateFlow("")
+
+    // Se busca en los videos que llegaron del servidor. Si todavía no llegan queda en null
+    val video: StateFlow<ContenidoMasterMartini?> = combine(_videoIdActual, repository.videos) { id, videos ->
+        videos.find { it.id == id }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val estado: StateFlow<EstadoCarga> = repository.estadoCatalogo
 
     // Cambia si cambia el video o la lista de guardados
     val esGuardado: StateFlow<Boolean> = combine(_videoIdActual, repository.guardados) { id, guardados ->
@@ -31,8 +36,9 @@ class DetalleViewModel(
 
     fun cargarVideo(videoId: String) {
         _videoIdActual.value = videoId
-        _video.value = repository.obtenerVideoPorId(videoId)
     }
+
+    fun reintentar() = repository.cargarCatalogo()
 
     // Se llama cuando el video parte o se abre en YouTube (cuenta para el progreso del curso)
     fun marcarComoVisto() {

@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,6 +35,8 @@ fun PerfilNegocioScreen(
     val tamano by viewModel.tamano.collectAsState()
     val intereses by viewModel.intereses.collectAsState()
     val errorIntereses by viewModel.errorIntereses.collectAsState()
+    val guardando by viewModel.guardando.collectAsState()
+    val errorServidor by viewModel.errorServidor.collectAsState()
 
     Scaffold(
         containerColor = GrisFondoSuave,
@@ -134,15 +139,32 @@ fun PerfilNegocioScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
+                // Si el servidor no pudo guardar
+                errorServidor?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier
+                            .padding(bottom = 8.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                }
+
                 Button(
                     onClick = { viewModel.guardar(onGuardarYContinuar) },
+                    enabled = !guardando,
                     colors = ButtonDefaults.buttonColors(containerColor = VerdeFondo),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
                 ) {
-                    Text("Guardar y continuar", color = Blanco, fontWeight = FontWeight.Bold)
+                    if (guardando) {
+                        CircularProgressIndicator(color = Blanco, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+                    } else {
+                        Text("Guardar y continuar", color = Blanco, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }

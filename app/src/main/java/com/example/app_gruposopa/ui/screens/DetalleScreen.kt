@@ -10,10 +10,10 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
-import android.view.ViewGroup
-import android.webkit.WebChromeClient
 import android.view.View
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -45,20 +45,19 @@ import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.app.NotificationManagerCompat
@@ -66,10 +65,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.app_gruposopa.domain.model.Configuracion
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.notificaciones.Recordatorio
-import com.example.app_gruposopa.ui.theme.*
 import com.example.app_gruposopa.ui.components.EtiquetaTipo
+import com.example.app_gruposopa.ui.components.PantallaError
+import com.example.app_gruposopa.ui.theme.*
 import com.example.app_gruposopa.ui.utils.esPantallaAncha
 import com.example.app_gruposopa.ui.viewmodels.DetalleViewModel
 
@@ -93,6 +95,7 @@ fun DetalleScreen(
     }
 
     val video by viewModel.video.collectAsState()
+    val estado by viewModel.estado.collectAsState()
     val esGuardado by viewModel.esGuardado.collectAsState()
     val mensaje by viewModel.mensaje.collectAsState()
     // Último texto, para que no se borre mientras se va la animación
@@ -596,14 +599,32 @@ fun DetalleScreen(
                     }
                 }
             } else {
-                // Estado mientras carga el video
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = VerdeFondo)
+                val estadoActual = estado
+                when {
+                    estadoActual is EstadoCarga.Error ->
+                        PantallaError(estadoActual.mensaje, viewModel::reintentar)
+                    // Ya cargaron los videos y este no está (por ejemplo, el admin lo borró)
+                    estadoActual is EstadoCarga.Listo -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Este video ya no está disponible",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = NegroLetra
+                        )
+                    }
+                    // Estado mientras carga el video
+                    else -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = VerdeFondo)
+                    }
                 }
             }
 

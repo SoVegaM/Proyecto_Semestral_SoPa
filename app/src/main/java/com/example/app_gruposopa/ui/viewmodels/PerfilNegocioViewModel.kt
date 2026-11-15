@@ -4,17 +4,20 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.local.PreferencesManager
+import com.example.app_gruposopa.data.remote.aErrorApi
+import com.example.app_gruposopa.data.repository.UsuarioRepository
+import com.example.app_gruposopa.domain.model.OpcionesDeNegocio
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.example.app_gruposopa.domain.model.OpcionesDeNegocio
 
 // Vista 3 - Parte con lo último guardado y exige al menos un interés
 class PerfilNegocioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val preferencesManager = PreferencesManager(application)
+    private val repository = UsuarioRepository()
 
     private val _tipo = MutableStateFlow(OpcionesDeNegocio.tipos.first())
     val tipo: StateFlow<String> = _tipo.asStateFlow()
@@ -27,6 +30,14 @@ class PerfilNegocioViewModel(application: Application) : AndroidViewModel(applic
 
     private val _errorIntereses = MutableStateFlow<String?>(null)
     val errorIntereses: StateFlow<String?> = _errorIntereses.asStateFlow()
+
+    // Mientras se guarda en el servidor
+    private val _guardando = MutableStateFlow(false)
+    val guardando: StateFlow<Boolean> = _guardando.asStateFlow()
+
+    // Mensaje si el servidor no pudo guardar (null = no se ve)
+    private val _errorServidor = MutableStateFlow<String?>(null)
+    val errorServidor: StateFlow<String?> = _errorServidor.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -50,12 +61,34 @@ class PerfilNegocioViewModel(application: Application) : AndroidViewModel(applic
         _errorIntereses.value = validarIntereses()
     }
 
+    // Primero se guarda en el servidor y, si resulta, también en el celular
     fun guardar(alTerminar: () -> Unit) {
         _errorIntereses.value = validarIntereses()
-        if (_errorIntereses.value != null) return
+        if (_errorIntereses.value != null || _guardando.value) return
         viewModelScope.launch {
-            preferencesManager.guardarNegocio(_tipo.value, _tamano.value, _intereses.value)
-            alTerminar()
+            val usuarioId = preferencesManager.usuarioId.first()
+            if (usuarioId == null) {
+                _errorServidor.value = "Ingresa con tu cuenta para guardar tu negocio"
+                return@launch
+            }
+            _guardando.value = true
+            _errorServidor.value = null
+            try {
+                repository.actualizarPerfil(
+                    id = usuarioId,
+                    nombre = preferencesManager.nombreUsuario.first(),
+                    tipoNegocio = _tipo.value,
+                    tamanoNegocio = _tamano.value,
+                    detalleNegocio = "${_tipo.value} - ${_tamano.value}",
+                    intereses = _intereses.value.toList()
+                )
+                preferencesManager.guardarNegocio(_tipo.value, _tamano.value, _intereses.value)
+                alTerminar()
+            } catch (e: Exception) {
+                _errorServidor.value = e.aErrorApi().mensaje
+            } finally {
+                _guardando.value = false
+            }
         }
     }
 

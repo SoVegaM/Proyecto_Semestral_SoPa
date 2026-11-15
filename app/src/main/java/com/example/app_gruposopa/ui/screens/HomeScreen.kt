@@ -8,10 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -22,12 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import com.example.app_gruposopa.domain.model.Configuracion
-import com.example.app_gruposopa.R
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.app_gruposopa.R
+import com.example.app_gruposopa.domain.model.Configuracion
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.ui.components.MenuLateral
 import com.example.app_gruposopa.ui.components.OpcionMenu
+import com.example.app_gruposopa.ui.components.PantallaError
 import com.example.app_gruposopa.ui.layouts.HomeScreenCompacta
 import com.example.app_gruposopa.ui.layouts.HomeScreenExpandida
 import com.example.app_gruposopa.ui.layouts.HomeScreenMediana
@@ -51,7 +53,7 @@ fun HomeScreen(
     val windowSizeClass = obtenerWindowSizeClass()
     val ancho = windowSizeClass.widthSizeClass
     val alto = windowSizeClass.heightSizeClass
-    val cargando by viewModel.cargando.collectAsState()
+    val estado by viewModel.estado.collectAsState()
     val ultimoVisto by viewModel.ultimoVisto.collectAsState()
 
     // Menú lateral
@@ -81,10 +83,16 @@ fun HomeScreen(
             )
         }
     ) {
-        // Fundido entre la carga y el contenido
-        Crossfade(targetState = cargando, animationSpec = tween(500), label = "cargaInicio") { estaCargando ->
+        // Fundido entre la carga, el error y el contenido
+        Crossfade(targetState = estado, animationSpec = tween(500), label = "cargaInicio") { estadoActual ->
             when {
-                estaCargando -> CargandoInicio()
+                estadoActual is EstadoCarga.Cargando -> CargandoInicio()
+                // El servidor no respondió y no hay videos que mostrar
+                estadoActual is EstadoCarga.Error -> PantallaError(
+                    mensaje = estadoActual.mensaje,
+                    onReintentar = viewModel::reintentar,
+                    modifier = Modifier.background(Blanco)
+                )
                 ancho == WindowWidthSizeClass.Compact ->
                     HomeScreenCompacta(viewModel, onContenidoClick, onNavigateTab, onGuardadosClick, abrirMenu)
                 // El celular girado usa el mediano porque es muy bajo para el panel

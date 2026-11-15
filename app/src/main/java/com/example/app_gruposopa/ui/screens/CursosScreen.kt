@@ -30,12 +30,15 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
 import com.example.app_gruposopa.domain.model.Curso
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.navigation.AppScreen
 import com.example.app_gruposopa.ui.components.BarraNavegacionInferior
-import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
+import com.example.app_gruposopa.ui.components.PantallaCargando
+import com.example.app_gruposopa.ui.components.PantallaError
 import com.example.app_gruposopa.ui.theme.*
 import com.example.app_gruposopa.ui.utils.esPantallaAncha
 import com.example.app_gruposopa.ui.viewmodels.CursosViewModel
@@ -53,6 +56,8 @@ fun CursosScreen(
     onNavigateTab: (String) -> Unit = {}
 ) {
     val videosVistosState = viewModel.videosVistos.collectAsState()
+    val cursos by viewModel.cursos.collectAsState()
+    val estado by viewModel.estado.collectAsState()
     val ancha = esPantallaAncha()
     val cursosExpandidos by viewModel.cursosExpandidos.collectAsState()
     val scrollState = rememberScrollState()
@@ -91,6 +96,17 @@ fun CursosScreen(
             )
         }
     ) { innerPadding ->
+        // Todavía no llegan los cursos del servidor: la ruedita o el error
+        if (cursos.isEmpty() && estado !is EstadoCarga.Listo) {
+            val estadoActual = estado
+            if (estadoActual is EstadoCarga.Error) {
+                PantallaError(estadoActual.mensaje, viewModel::reintentar, Modifier.padding(innerPadding))
+            } else {
+                PantallaCargando("Cargando cursos...", Modifier.padding(innerPadding))
+            }
+            return@Scaffold
+        }
+
         Column(
             modifier = Modifier
                 .padding(innerPadding)
@@ -125,7 +141,7 @@ fun CursosScreen(
             }
 
             Text(
-                text = "Cursos disponibles (${viewModel.cursos.size})",
+                text = "Cursos disponibles (${cursos.size})",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = VerdeLetras,
@@ -134,7 +150,7 @@ fun CursosScreen(
 
             // Lista de cursos
             // En pantalla ancha, dos cursos por fila
-            viewModel.cursos.chunked(if (ancha) 2 else 1).forEach { fila ->
+            cursos.chunked(if (ancha) 2 else 1).forEach { fila ->
                 // Misma altura en la fila, salvo que haya un curso abierto: si no, el otro se estira
                 val igualarAltura = ancha && fila.none { cursosExpandidos.contains(it.id) }
                 Row(

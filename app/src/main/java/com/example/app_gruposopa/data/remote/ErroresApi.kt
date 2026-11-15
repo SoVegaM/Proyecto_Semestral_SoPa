@@ -17,9 +17,13 @@ fun Throwable.aErrorApi(): ErrorApi = when (this) {
     // El servidor respondió con un error: se usa su mensaje (ej: "Ya existe una cuenta con ese correo")
     is HttpException -> {
         val cuerpo = leerError(this)
+        val campos = cuerpo?.campos.orEmpty()
         ErrorApi(
-            mensaje = cuerpo?.error ?: "El servidor respondió con un error (${code()})",
-            campos = cuerpo?.campos.orEmpty()
+            // Si falló una validación se dice cuál, no solo "Datos no válidos"
+            mensaje = campos.values.joinToString(". ").ifEmpty { null }
+                ?: cuerpo?.error
+                ?: "El servidor respondió con un error (${code()})",
+            campos = campos
         )
     }
     // No hubo respuesta: servidor apagado, sin internet o dirección equivocada

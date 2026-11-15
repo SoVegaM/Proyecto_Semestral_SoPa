@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 // Filtros de Mis guardados. Todos va con tipo null
@@ -28,12 +27,13 @@ class GuardadosViewModel(
     private val _filtro = MutableStateFlow(FiltroGuardados.TODOS)
     val filtro: StateFlow<FiltroGuardados> = _filtro.asStateFlow()
 
-    private val catalogo = repository.obtenerVideos().associateBy { it.id }
-
-    // Lista completa sin filtro (la más nueva primero), para el mensaje cuando no hay nada
-    val guardados: StateFlow<List<ContenidoMasterMartini>> = repository.guardadosRecientes
-        .map { ids -> ids.mapNotNull { catalogo[it] } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    // Lista completa sin filtro (la más nueva primero), para el mensaje cuando no hay nada.
+    // Los ids vienen de Room y los datos del video del servidor. Si el admin borró un video, no aparece
+    val guardados: StateFlow<List<ContenidoMasterMartini>> =
+        combine(repository.guardadosRecientes, repository.videos) { ids, videos ->
+            val catalogo = videos.associateBy { it.id }
+            ids.mapNotNull { catalogo[it] }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Nota de cada guardado (videoId -> texto)
     val notas: StateFlow<Map<String, String>> = repository.notas
