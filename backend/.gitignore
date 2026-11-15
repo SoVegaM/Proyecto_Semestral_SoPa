@@ -1,0 +1,9 @@
+.gradle/
+build/
+.kotlin/
+.idea/
+*.iml
+out/
+
+# El .gitignore de la raíz ignora los .jar, pero el wrapper tiene que subirse
+!gradle/wrapper/gradle-wrapper.jar

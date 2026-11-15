@@ -1,0 +1,62 @@
+package cl.mastermartini.api.service
+
+import cl.mastermartini.api.dto.InscripcionRequestDTO
+import cl.mastermartini.api.dto.InscripcionResponseDTO
+import cl.mastermartini.api.dto.aDTO
+import cl.mastermartini.api.exception.ConflictoException
+import cl.mastermartini.api.exception.NoEncontradoException
+import cl.mastermartini.api.model.Inscripcion
+import cl.mastermartini.api.repository.EventoRepository
+import cl.mastermartini.api.repository.InscripcionRepository
+import cl.mastermartini.api.repository.UsuarioRepository
+import org.slf4j.LoggerFactory
+import org.springframework.data.repository.findByIdOrNull
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+
+@Service
+@Transactional
+class InscripcionService(
+    private val inscripcionRepository: InscripcionRepository,
+    private val usuarioRepository: UsuarioRepository,
+    private val eventoRepository: EventoRepository
+) {
+
+    private val log = LoggerFactory.getLogger(javaClass)
+
+    @Transactional(readOnly = true)
+    fun listarPorUsuario(usuarioId: Long): List<InscripcionResponseDTO> {
+        if (!usuarioRepository.existsById(usuarioId)) {
+            throw NoEncontradoException("No existe el usuario $usuarioId")
+        }
+        return inscripcionRepository.findByUsuario_IdOrderByFechaDesc(usuarioId).map { it.aDTO() }
+    }
+
+    fun inscribir(dto: InscripcionRequestDTO): InscripcionResponseDTO {
+        // El @NotNull del DTO ya revisó que venga
+        val usuarioId = requireNotNull(dto.usuarioId)
+        val usuario = usuarioRepository.findByIdOrNull(usuarioId)
+            ?: throw NoEncontradoException("No existe el usuario $usuarioId")
+        val evento = eventoRepository.findByIdOrNull(dto.eventoId)
+            ?: throw NoEncontradoException("No existe el evento ${dto.eventoId}")
+
+        if (inscripcionRepository.existsByUsuario_IdAndEvento_Id(usuarioId, evento.id)) {
+            throw ConflictoException("Ya estás inscrito en este evento")
+        }
+        if (inscripcionRepository.countByEvento_Id(evento.id) >= evento.cupos) {
+            throw ConflictoException("No quedan cupos para este evento")
+        }
+
+        val inscripcion = inscripcionRepository.save(Inscripcion(usuario = usuario, evento = evento))
+        log.info("Usuario {} inscrito en {}", usuarioId, evento.id)
+        return inscripcion.aDTO()
+    }
+
+    fun cancelar(id: Long) {
+        if (!inscripcionRepository.existsById(id)) {
+            throw NoEncontradoException("No existe la inscripción $id")
+        }
+        inscripcionRepository.deleteById(id)
+        log.info("Inscripción {} cancelada", id)
+    }
+}

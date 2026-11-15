@@ -1,0 +1,78 @@
+-- Datos iniciales. Flyway corre este archivo una sola vez, después quedan guardados en MySQL
+
+INSERT INTO video (id, titulo, descripcion, duracion, categoria, producto, youtube_video_id, tipo) VALUES
+('v01', 'Leche Asada', 'Video con Bravo Crem Azucarada', '1:16', 'Cremas Vegetales UHT', 'Bravo Crem Azucarada', '-tH8LKMzGN0', 'RECETA'),
+('v02', 'Mousse frutilla', 'Video con Bravo Crem Azucarada', '0:38', 'Cremas Vegetales UHT', 'Bravo Crem Azucarada', 'q9gFPtzzZe4', 'RECETA'),
+('v03', '¿Cómo utilizar la crema vegetal?', 'Video con Bravo Crem Azucarada', '0:43', 'Cremas Vegetales UHT', 'Bravo Crem Azucarada', '3n-h0n7Ttks', 'TECNICA'),
+('v04', '¿Cómo utilizar crema pastelera, merengue o crema chantilly EN POLVO?', 'Video con Delice', '1:01', 'Panadería & Pastelería', 'Delice', '1U1twaw6bP0', 'TECNICA'),
+('v05', 'Calda Delicia: Usos', 'Video con Calda Delicia', '0:39', 'Panadería & Pastelería', 'Calda Delicia', 'KCYCWkBpxR4', 'TECNICA'),
+('v06', 'Frutti di mare', 'Video con Bravo Crem Cocina', '1:00', 'Cremas Vegetales UHT', 'Bravo Crem Cocina', 'Mxy3SInyk8Y', 'RECETA'),
+('v07', 'Gratín de Papas', 'Video con Bravo Crem Cocina', '0:52', 'Cremas Vegetales UHT', 'Bravo Crem Cocina', 'UJAF5sEBgnA', 'RECETA'),
+('v08', 'Crema de brócoli', 'Video con Bravo Crem Cocina', '1:01', 'Cremas Vegetales UHT', 'Bravo Crem Cocina', 'y1mJISdxwm8', 'RECETA'),
+('v09', 'Lomo strogonoff', 'Video con Bravo Crem Cocina', '1:01', 'Cremas Vegetales UHT', 'Bravo Crem Cocina', 'Qwv-Uxbivqw', 'RECETA'),
+('v10', 'Royale para quiches', 'Video con Bravo Crem Cocina', '1:08', 'Cremas Vegetales UHT', 'Bravo Crem Cocina', '7i2UkZ0AHMg', 'RECETA'),
+('v11', 'Tips y Usos del Chocolate con Chef Lili Cañete', 'Video con Caravella', '8:18', 'Chocolates & Sucedáneos', 'Caravella', 'v_WinlHRQt0', 'TECNICA'),
+('v12', '¡Qué fácil es con Chocolate Caravella!', 'Video con Caravella', '0:25', 'Chocolates & Sucedáneos', 'Caravella', 'C1HaDB9US_Y', 'TECNICA'),
+('v13', 'Caravella Nocciola', 'Video con Caravella Nocciola', '0:28', 'Chocolates & Sucedáneos', 'Caravella Nocciola', 'lvL9R-g5LGw', 'TECNICA'),
+('v14', 'Torta Chocolate Avellana', 'Video con Caravella Deco', '1:17', 'Chocolates & Sucedáneos', 'Caravella Deco', 'ZwOkabO177M', 'RECETA'),
+('v15', 'Mousse chocolate blanco', 'Video con Chocolate Ariba', '1:02', 'Chocolates & Sucedáneos', 'Chocolate Ariba', '-8KFtkMyntY', 'RECETA'),
+('v16', 'Helado Artesanal Frutos del Bosque', 'Video con Martini Gelato', '0:56', 'Gelatería', 'Martini Gelato', 'R2N_oOG0xI8', 'RECETA'),
+('v17', 'Helado Artesanal de Avellana', 'Video con Base Blanca Martini Gelato', '1:01', 'Gelatería', 'Base Blanca Martini Gelato', 'KhhA9pAJZxA', 'RECETA'),
+('v18', 'Café helado', 'Video con Base Vainilla Martini Gelato', '0:50', 'Gelatería', 'Base Vainilla Martini Gelato', 'mGTlgfD_x5Y', 'RECETA'),
+('v19', 'Preparación sorbete detox', 'Video con Martini Gelato', '0:45', 'Gelatería', 'Martini Gelato', '4Zt0f_24fXY', 'RECETA'),
+('v20', 'Masa hojaldre', 'Video con Master Export Hoja', '1:51', 'Panadería & Pastelería', 'Master Export Hoja', '1yv3Kb7KdEk', 'RECETA'),
+('v21', 'Queque navideño', 'Video con Vita Bake', '1:21', 'Panadería & Pastelería', 'Vita Bake', 'xoTHn4_-Fhs', 'RECETA'),
+('v22', 'Master Shine: Usos', 'Video con Master Shine', '0:44', 'Panadería & Pastelería', 'Master Shine', 'OO4WLgcfB3E', 'TECNICA'),
+('v23', 'Fetuccini Setas', 'Video con Orasì Bio Organic', '0:55', 'Cremas Vegetales UHT', 'Orasì Bio Organic', '9jJvCFPKSss', 'RECETA'),
+('v24', 'Arroz con Leche', 'Video con Orasì Bio Organic', '0:38', 'Cremas Vegetales UHT', 'Orasì Bio Organic', 'K45qNIq85oA', 'RECETA'),
+('v25', 'Orasì Barista: Usos', 'Video con Orasì Barista', '0:42', 'Cremas Vegetales UHT', 'Orasì Barista', 'gjonIyJV9T0', 'TECNICA'),
+('v26', 'Pudín de chía', 'Video con Orasì Coco', '0:55', 'Cremas Vegetales UHT', 'Orasì Coco', '8n7kAGbS5uE', 'RECETA'),
+('v27', 'Panna Cotta', 'Video con Orasì Barista', '1:00', 'Cremas Vegetales UHT', 'Orasì Barista', 'CdSAJaKY1cY', 'RECETA'),
+('v28', 'Crema de zapallo', 'Video con Orasì', '0:56', 'Cremas Vegetales UHT', 'Orasì', '2J_Pj--qzjo', 'RECETA'),
+('v29', 'Tarta de coco', 'Video con Orasì Coco', '1:07', 'Cremas Vegetales UHT', 'Orasì Coco', 'vmC2JpTvrLM', 'RECETA'),
+('v30', 'Pancake de Avena y Plátano con Chef Lili Cañete', 'Video con Orasì', '4:48', 'Cremas Vegetales UHT', 'Orasì', 'Dz20QKTeK5I', 'RECETA');
+
+INSERT INTO curso (id, titulo, categoria, descripcion) VALUES
+('c1', 'Pastelería y cremas', 'Cremas Vegetales UHT', 'Postres y preparaciones con cremas vegetales Bravo Crem y productos Delice.'),
+('c2', 'Cocina salada con Bravo Crem', 'Cremas Vegetales UHT', 'Recetas saladas con Bravo Crem Cocina: gratines, cremas y salsas.'),
+('c3', 'Chocolatería', 'Chocolates & Sucedáneos', 'Técnicas y recetas con las coberturas y chocolates Caravella y Ariba.'),
+('c4', 'Heladería artesanal', 'Gelatería', 'Helados y sorbetes artesanales con las bases Martini Gelato.'),
+('c5', 'Panadería y masas', 'Panadería & Pastelería', 'Masas de hojaldre y productos de horneo.'),
+('c6', 'Recetas plant based con Orasì', 'Cremas Vegetales UHT', 'Recetas dulces y saladas con las bebidas vegetales Orasì.');
+
+-- Videos de cada curso, en el orden en que se ven
+INSERT INTO curso_video (curso_id, video_id, orden) VALUES
+('c1', 'v01', 1),
+('c1', 'v02', 2),
+('c1', 'v03', 3),
+('c1', 'v04', 4),
+('c1', 'v05', 5),
+('c2', 'v06', 1),
+('c2', 'v07', 2),
+('c2', 'v08', 3),
+('c2', 'v09', 4),
+('c2', 'v10', 5),
+('c3', 'v11', 1),
+('c3', 'v12', 2),
+('c3', 'v13', 3),
+('c3', 'v14', 4),
+('c3', 'v15', 5),
+('c4', 'v16', 1),
+('c4', 'v17', 2),
+('c4', 'v18', 3),
+('c4', 'v19', 4),
+('c5', 'v20', 1),
+('c5', 'v21', 2),
+('c5', 'v22', 3),
+('c6', 'v23', 1),
+('c6', 'v24', 2),
+('c6', 'v25', 3),
+('c6', 'v26', 4),
+('c6', 'v27', 5),
+('c6', 'v28', 6),
+('c6', 'v29', 7),
+('c6', 'v30', 8);
+
+INSERT INTO evento (id, titulo, detalle, fecha, cupos) VALUES
+('taller_templado', 'Taller de templado de chocolate', '15 dic - Presencial - Centro Técnico', '2026-12-15', 20),
+('demo_heladeria', 'Demo de heladería artesanal', '28 dic - Online vía Zoom', '2026-12-28', 50);
