@@ -4,6 +4,7 @@ import cl.mastermartini.api.dto.InscripcionResponseDTO
 import cl.mastermartini.api.dto.LoginRequestDTO
 import cl.mastermartini.api.dto.PerfilRequestDTO
 import cl.mastermartini.api.dto.RegistroRequestDTO
+import cl.mastermartini.api.dto.RolRequestDTO
 import cl.mastermartini.api.dto.UsuarioResponseDTO
 import cl.mastermartini.api.service.InscripcionService
 import cl.mastermartini.api.service.UsuarioService
@@ -14,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -62,6 +64,33 @@ class UsuarioController(
         @Parameter(description = "Id del usuario") @PathVariable id: Long,
         @Valid @RequestBody dto: PerfilRequestDTO
     ): ResponseEntity<UsuarioResponseDTO> = ResponseEntity.ok(usuarioService.actualizarPerfil(id, dto))
+
+    // Desde aquí son para el admin. Pendiente: revisar en el servidor que quien llama sea admin
+
+    @GetMapping
+    @Operation(summary = "Listar usuarios (admin)")
+    @ApiResponse(responseCode = "200", description = "Listado de usuarios")
+    fun listar(): ResponseEntity<List<UsuarioResponseDTO>> = ResponseEntity.ok(usuarioService.listar())
+
+    @PutMapping("/{id}/rol")
+    @Operation(summary = "Cambiar rol (admin)", description = "CLIENTE o ADMIN")
+    @ApiResponse(responseCode = "200", description = "Rol cambiado")
+    @ApiResponse(responseCode = "404", description = "El usuario no existe")
+    @ApiResponse(responseCode = "409", description = "Es el último administrador")
+    fun cambiarRol(
+        @Parameter(description = "Id del usuario") @PathVariable id: Long,
+        @Valid @RequestBody dto: RolRequestDTO
+    ): ResponseEntity<UsuarioResponseDTO> = ResponseEntity.ok(usuarioService.cambiarRol(id, dto))
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Borrar usuario (admin)", description = "También borra sus inscripciones")
+    @ApiResponse(responseCode = "204", description = "Usuario borrado")
+    @ApiResponse(responseCode = "404", description = "El usuario no existe")
+    @ApiResponse(responseCode = "409", description = "Es el último administrador")
+    fun eliminar(@Parameter(description = "Id del usuario") @PathVariable id: Long): ResponseEntity<Void> {
+        usuarioService.eliminar(id)
+        return ResponseEntity.noContent().build()
+    }
 
     @GetMapping("/{id}/inscripciones")
     @Operation(summary = "Ver inscripciones del usuario", description = "Eventos a los que se inscribió, el más nuevo primero")

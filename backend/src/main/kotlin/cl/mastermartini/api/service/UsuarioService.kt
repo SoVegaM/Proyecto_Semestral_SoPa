@@ -3,11 +3,13 @@ package cl.mastermartini.api.service
 import cl.mastermartini.api.dto.LoginRequestDTO
 import cl.mastermartini.api.dto.PerfilRequestDTO
 import cl.mastermartini.api.dto.RegistroRequestDTO
+import cl.mastermartini.api.dto.RolRequestDTO
 import cl.mastermartini.api.dto.UsuarioResponseDTO
 import cl.mastermartini.api.dto.aDTO
 import cl.mastermartini.api.exception.ConflictoException
 import cl.mastermartini.api.exception.NoAutorizadoException
 import cl.mastermartini.api.exception.NoEncontradoException
+import cl.mastermartini.api.model.Rol
 import cl.mastermartini.api.model.Usuario
 import cl.mastermartini.api.repository.UsuarioRepository
 import org.slf4j.LoggerFactory
@@ -60,6 +62,39 @@ class UsuarioService(private val usuarioRepository: UsuarioRepository) {
         usuario.intereses.addAll(dto.intereses.map { it.trim() }.filter { it.isNotEmpty() })
         log.info("Perfil del usuario {} actualizado", id)
         return usuarioRepository.save(usuario).aDTO()
+    }
+
+    // Lo que sigue es para la pantalla de Administración
+
+    @Transactional(readOnly = true)
+    fun listar(): List<UsuarioResponseDTO> = usuarioRepository.findAllByOrderByIdAsc().map { it.aDTO() }
+
+    fun cambiarRol(id: Long, dto: RolRequestDTO): UsuarioResponseDTO {
+        val usuario = obtener(id)
+        val nuevoRol = requireNotNull(dto.rol)
+        if (usuario.rol == Rol.ADMIN && nuevoRol != Rol.ADMIN) {
+            revisarQueNoSeaElUltimoAdmin()
+        }
+        usuario.rol = nuevoRol
+        log.info("Usuario {} ahora es {}", id, nuevoRol)
+        return usuarioRepository.save(usuario).aDTO()
+    }
+
+    // Sus inscripciones e intereses se borran solos (ON DELETE CASCADE en MySQL)
+    fun eliminar(id: Long) {
+        val usuario = obtener(id)
+        if (usuario.rol == Rol.ADMIN) {
+            revisarQueNoSeaElUltimoAdmin()
+        }
+        usuarioRepository.delete(usuario)
+        log.info("Usuario {} eliminado", id)
+    }
+
+    // Si no, la app se queda sin nadie que pueda administrarla
+    private fun revisarQueNoSeaElUltimoAdmin() {
+        if (usuarioRepository.countByRol(Rol.ADMIN) <= 1) {
+            throw ConflictoException("Tiene que quedar al menos un administrador")
+        }
     }
 
     private fun obtener(id: Long): Usuario =

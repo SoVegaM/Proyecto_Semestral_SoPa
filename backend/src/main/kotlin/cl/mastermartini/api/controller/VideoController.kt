@@ -1,14 +1,21 @@
 package cl.mastermartini.api.controller
 
+import cl.mastermartini.api.dto.VideoRequestDTO
 import cl.mastermartini.api.dto.VideoResponseDTO
 import cl.mastermartini.api.service.VideoService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
@@ -34,4 +41,32 @@ class VideoController(private val videoService: VideoService) {
     fun buscarPorId(
         @Parameter(description = "Ej: v01") @PathVariable id: String
     ): ResponseEntity<VideoResponseDTO> = ResponseEntity.ok(videoService.buscarPorId(id))
+
+    // Desde aquí son para el admin. Pendiente: revisar en el servidor que quien llama sea admin
+
+    @PostMapping
+    @Operation(summary = "Agregar video (admin)", description = "El id lo pone el servidor, siguiendo la numeración (v31, v32...)")
+    @ApiResponse(responseCode = "201", description = "Video creado")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    fun crear(@Valid @RequestBody dto: VideoRequestDTO): ResponseEntity<VideoResponseDTO> =
+        ResponseEntity.status(HttpStatus.CREATED).body(videoService.crear(dto))
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Editar video (admin)")
+    @ApiResponse(responseCode = "200", description = "Video actualizado")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "El video no existe")
+    fun actualizar(
+        @Parameter(description = "Ej: v01") @PathVariable id: String,
+        @Valid @RequestBody dto: VideoRequestDTO
+    ): ResponseEntity<VideoResponseDTO> = ResponseEntity.ok(videoService.actualizar(id, dto))
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Borrar video (admin)", description = "También lo saca de los cursos donde estaba")
+    @ApiResponse(responseCode = "204", description = "Video borrado")
+    @ApiResponse(responseCode = "404", description = "El video no existe")
+    fun eliminar(@Parameter(description = "Ej: v01") @PathVariable id: String): ResponseEntity<Void> {
+        videoService.eliminar(id)
+        return ResponseEntity.noContent().build()
+    }
 }

@@ -10,4 +10,8 @@ interface InscripcionRepository : JpaRepository<Inscripcion, Long> {
     fun findByUsuario_IdOrderByFechaDesc(usuarioId: Long): List<Inscripcion>
     fun existsByUsuario_IdAndEvento_Id(usuarioId: Long, eventoId: String): Boolean
     fun countByEvento_Id(eventoId: String): Long
+
+    // Para que el admin vea quiénes se inscribieron, y para borrar un evento con sus inscripciones
+    fun findByEvento_IdOrderByFechaAsc(eventoId: String): List<Inscripcion>
+    fun deleteByEvento_Id(eventoId: String)
 }

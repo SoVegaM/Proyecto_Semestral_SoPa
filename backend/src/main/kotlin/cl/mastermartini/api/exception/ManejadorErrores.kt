@@ -35,6 +35,9 @@ class ManejadorErrores {
     @ExceptionHandler(NoAutorizadoException::class)
     fun noAutorizado(ex: NoAutorizadoException) = respuesta(HttpStatus.UNAUTHORIZED, ex.message)
 
+    @ExceptionHandler(DatoInvalidoException::class)
+    fun datoInvalido(ex: DatoInvalidoException) = respuesta(HttpStatus.BAD_REQUEST, ex.message)
+
     // 500: cualquier otro error. No se manda el detalle a la app, queda en el log
     @ExceptionHandler(Exception::class)
     fun general(ex: Exception): ResponseEntity<Map<String, Any>> {

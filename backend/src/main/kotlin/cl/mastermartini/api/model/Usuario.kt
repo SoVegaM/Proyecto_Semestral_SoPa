@@ -10,7 +10,12 @@ import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.Table
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import java.time.LocalDateTime
+
+// ADMIN ve la pantalla de Administración en la app
+enum class Rol { CLIENTE, ADMIN }
 
 @Entity
 @Table(name = "usuario")
@@ -46,5 +51,9 @@ class Usuario(
     var intereses: MutableSet<String> = mutableSetOf(),
 
     @Column(nullable = false)
-    var fechaRegistro: LocalDateTime = LocalDateTime.now()
+    var fechaRegistro: LocalDateTime = LocalDateTime.now(),
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    var rol: Rol = Rol.CLIENTE
 )

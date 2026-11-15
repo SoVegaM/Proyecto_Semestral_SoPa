@@ -1,14 +1,21 @@
 package cl.mastermartini.api.controller
 
+import cl.mastermartini.api.dto.CursoRequestDTO
 import cl.mastermartini.api.dto.CursoResponseDTO
 import cl.mastermartini.api.service.CursoService
 import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
+import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -29,4 +36,32 @@ class CursoController(private val cursoService: CursoService) {
     fun buscarPorId(
         @Parameter(description = "Ej: c1") @PathVariable id: String
     ): ResponseEntity<CursoResponseDTO> = ResponseEntity.ok(cursoService.buscarPorId(id))
+
+    // Desde aquí son para el admin. Pendiente: revisar en el servidor que quien llama sea admin
+
+    @PostMapping
+    @Operation(summary = "Agregar curso (admin)", description = "Los videoIds van en el orden en que se ven")
+    @ApiResponse(responseCode = "201", description = "Curso creado")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos o algún video no existe")
+    fun crear(@Valid @RequestBody dto: CursoRequestDTO): ResponseEntity<CursoResponseDTO> =
+        ResponseEntity.status(HttpStatus.CREATED).body(cursoService.crear(dto))
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Editar curso (admin)", description = "Reemplaza los datos y la lista de videos")
+    @ApiResponse(responseCode = "200", description = "Curso actualizado")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos o algún video no existe")
+    @ApiResponse(responseCode = "404", description = "El curso no existe")
+    fun actualizar(
+        @Parameter(description = "Ej: c1") @PathVariable id: String,
+        @Valid @RequestBody dto: CursoRequestDTO
+    ): ResponseEntity<CursoResponseDTO> = ResponseEntity.ok(cursoService.actualizar(id, dto))
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Borrar curso (admin)", description = "Los videos del curso no se borran")
+    @ApiResponse(responseCode = "204", description = "Curso borrado")
+    @ApiResponse(responseCode = "404", description = "El curso no existe")
+    fun eliminar(@Parameter(description = "Ej: c1") @PathVariable id: String): ResponseEntity<Void> {
+        cursoService.eliminar(id)
+        return ResponseEntity.noContent().build()
+    }
 }

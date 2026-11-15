@@ -1,5 +1,6 @@
 package cl.mastermartini.api.model
 
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.FetchType
@@ -28,8 +29,9 @@ class Curso(
     @Column(nullable = false)
     var descripcion: String = "",
 
-    // Los videos del curso, en el orden en que se ven
-    @OneToMany(mappedBy = "curso")
+    // Los videos del curso, en el orden en que se ven.
+    // Si se saca un video de la lista o se borra el curso, se borra su fila en curso_video
+    @OneToMany(mappedBy = "curso", cascade = [CascadeType.ALL], orphanRemoval = true)
     @OrderBy("orden ASC")
     var videos: MutableList<CursoVideo> = mutableListOf()
 )

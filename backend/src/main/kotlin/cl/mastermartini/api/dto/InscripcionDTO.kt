@@ -13,9 +13,12 @@ data class InscripcionRequestDTO(
     val eventoId: String = ""
 )
 
+// Con nombre y correo, para que el admin vea quiénes se inscribieron
 data class InscripcionResponseDTO(
     val id: Long,
     val usuarioId: Long,
+    val nombreUsuario: String,
+    val correoUsuario: String,
     val eventoId: String,
     val tituloEvento: String,
     val fecha: LocalDateTime
@@ -24,6 +27,8 @@ data class InscripcionResponseDTO(
 fun Inscripcion.aDTO() = InscripcionResponseDTO(
     id = id ?: 0,
     usuarioId = usuario?.id ?: 0,
+    nombreUsuario = usuario?.nombre.orEmpty(),
+    correoUsuario = usuario?.correo.orEmpty(),
     eventoId = evento?.id.orEmpty(),
     tituloEvento = evento?.titulo.orEmpty(),
     fecha = fecha

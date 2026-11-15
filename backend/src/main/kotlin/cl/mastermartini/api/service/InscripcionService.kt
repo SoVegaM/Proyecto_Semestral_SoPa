@@ -32,6 +32,15 @@ class InscripcionService(
         return inscripcionRepository.findByUsuario_IdOrderByFechaDesc(usuarioId).map { it.aDTO() }
     }
 
+    // Para el admin: quiénes se inscribieron, en el orden en que llegaron
+    @Transactional(readOnly = true)
+    fun listarPorEvento(eventoId: String): List<InscripcionResponseDTO> {
+        if (!eventoRepository.existsById(eventoId)) {
+            throw NoEncontradoException("No existe el evento $eventoId")
+        }
+        return inscripcionRepository.findByEvento_IdOrderByFechaAsc(eventoId).map { it.aDTO() }
+    }
+
     fun inscribir(dto: InscripcionRequestDTO): InscripcionResponseDTO {
         // El @NotNull del DTO ya revisó que venga
         val usuarioId = requireNotNull(dto.usuarioId)

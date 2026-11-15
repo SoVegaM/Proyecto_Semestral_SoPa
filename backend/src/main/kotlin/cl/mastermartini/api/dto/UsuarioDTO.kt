@@ -1,9 +1,11 @@
 package cl.mastermartini.api.dto
 
+import cl.mastermartini.api.model.Rol
 import cl.mastermartini.api.model.Usuario
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 
 // Las mismas reglas que valida la app en la vista 2.
@@ -46,11 +48,18 @@ data class PerfilRequestDTO(
     val intereses: List<String> = emptyList()
 )
 
-// La clave nunca se devuelve
+// Cambiar el rol de un usuario (admin)
+data class RolRequestDTO(
+    @field:NotNull(message = "Elige un rol")
+    val rol: Rol? = null
+)
+
+// La clave nunca se devuelve. Con el rol la app sabe si mostrar Administración
 data class UsuarioResponseDTO(
     val id: Long,
     val nombre: String,
     val correo: String,
+    val rol: Rol,
     val tipoNegocio: String?,
     val tamanoNegocio: String?,
     val detalleNegocio: String?,
@@ -61,6 +70,7 @@ fun Usuario.aDTO() = UsuarioResponseDTO(
     id = id ?: 0,
     nombre = nombre,
     correo = correo,
+    rol = rol,
     tipoNegocio = tipoNegocio,
     tamanoNegocio = tamanoNegocio,
     detalleNegocio = detalleNegocio,

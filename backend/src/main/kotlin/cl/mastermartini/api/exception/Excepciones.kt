@@ -10,3 +10,6 @@ class ConflictoException(mensaje: String) : RuntimeException(mensaje)
 
 // 401: correo o contraseña incorrectos
 class NoAutorizadoException(mensaje: String) : RuntimeException(mensaje)
+
+// 400: los datos pasan las validaciones del DTO pero no calzan (ej: un curso con un video que no existe)
+class DatoInvalidoException(mensaje: String) : RuntimeException(mensaje)

@@ -30,7 +30,7 @@ class VideoServiceTest : StringSpec({
         val repo = mockk<VideoRepository>()
         every { repo.buscar(null, null) } returns listOf(videoPrueba)
 
-        val resultado = VideoService(repo).listar(null, null)
+        val resultado = VideoService(repo, mockk()).listar(null, null)
 
         resultado shouldHaveSize 1
         resultado[0].titulo shouldBe "Leche Asada"
@@ -41,7 +41,7 @@ class VideoServiceTest : StringSpec({
         val repo = mockk<VideoRepository>()
         every { repo.buscar(any(), any()) } returns emptyList()
 
-        VideoService(repo).listar("   ", "")
+        VideoService(repo, mockk()).listar("   ", "")
 
         verify { repo.buscar(null, null) }
     }
@@ -51,7 +51,7 @@ class VideoServiceTest : StringSpec({
         every { repo.findById("v99") } returns Optional.empty()
 
         shouldThrow<NoEncontradoException> {
-            VideoService(repo).buscarPorId("v99")
+            VideoService(repo, mockk()).buscarPorId("v99")
         }
     }
 })
