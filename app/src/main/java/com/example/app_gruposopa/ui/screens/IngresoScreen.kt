@@ -1,5 +1,6 @@
 package com.example.app_gruposopa.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -7,17 +8,22 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.app_gruposopa.data.remote.dto.UsuarioDTO
 import com.example.app_gruposopa.ui.components.IconoValidacion
 import com.example.app_gruposopa.ui.theme.*
 import com.example.app_gruposopa.ui.viewmodels.IngresoViewModel
@@ -27,7 +33,7 @@ import com.example.app_gruposopa.ui.viewmodels.IngresoViewModel
 @Composable
 fun IngresoScreen(
     viewModel: IngresoViewModel = viewModel(),
-    onIngresoExitoso: (String) -> Unit // Recibe el nombre del usuario
+    onIngresoExitoso: (UsuarioDTO) -> Unit // Recibe la cuenta que respondió el servidor
 ) {
     val esRegistro by viewModel.esRegistro.collectAsState()
     val nombre by viewModel.nombre.collectAsState()
@@ -36,6 +42,17 @@ fun IngresoScreen(
     val errorCorreo by viewModel.errorCorreo.collectAsState()
     val clave by viewModel.clave.collectAsState()
     val errorClave by viewModel.errorClave.collectAsState()
+    val cargando by viewModel.cargando.collectAsState()
+    val errorServidor by viewModel.errorServidor.collectAsState()
+    val usuarioIngresado by viewModel.usuarioIngresado.collectAsState()
+
+    // Cuando el servidor acepta la cuenta se avisa una sola vez
+    LaunchedEffect(usuarioIngresado) {
+        usuarioIngresado?.let {
+            onIngresoExitoso(it)
+            viewModel.ingresoAtendido()
+        }
+    }
 
     Scaffold(
         containerColor = GrisFondoSuave,
@@ -139,16 +156,60 @@ fun IngresoScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
+                        // Aviso del servidor (correo repetido, clave incorrecta, sin conexión...)
+                        AnimatedVisibility(visible = errorServidor != null) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                    Text(
+                                        text = errorServidor.orEmpty(),
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
+                        }
+
                         Button(
-                            onClick = { viewModel.enviar()?.let(onIngresoExitoso) },
-                            colors = ButtonDefaults.buttonColors(containerColor = VerdeFondo),
+                            onClick = viewModel::enviar,
+                            enabled = !cargando,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VerdeFondo,
+                                disabledContainerColor = VerdeFondo.copy(alpha = 0.7f)
+                            ),
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                         ) {
+                            if (cargando) {
+                                CircularProgressIndicator(
+                                    color = Blanco,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                            }
                             Text(
-                                text = if (esRegistro) "Registrar y Continuar" else "Ingresar",
+                                text = when {
+                                    cargando -> "Conectando..."
+                                    esRegistro -> "Registrar y Continuar"
+                                    else -> "Ingresar"
+                                },
                                 color = Blanco,
                                 fontWeight = FontWeight.Bold
                             )

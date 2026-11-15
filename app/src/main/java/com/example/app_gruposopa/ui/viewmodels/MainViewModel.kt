@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.local.PreferencesManager
+import com.example.app_gruposopa.data.remote.dto.UsuarioDTO
 import com.example.app_gruposopa.domain.model.Configuracion
 import com.example.app_gruposopa.navigation.AppScreen
 import com.example.app_gruposopa.navigation.NavigationEvent
@@ -48,9 +49,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = Configuracion.nombreInvitado
     )
 
-    fun guardarNombreUsuario(nombre: String) {
+    // true si quien ingresó es ADMIN, para mostrar la pantalla de Administración
+    val esAdmin: StateFlow<Boolean> = preferencesManager.esAdmin.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    // Guarda la cuenta que respondió el servidor. Si ya tiene perfil de negocio va
+    // directo a Inicio, si es nueva pasa primero por Perfil de negocio
+    fun iniciarSesion(usuario: UsuarioDTO) {
         viewModelScope.launch {
-            preferencesManager.guardarNombreUsuario(nombre)
+            preferencesManager.guardarSesion(
+                id = usuario.id,
+                nombre = usuario.nombre,
+                correo = usuario.correo,
+                rol = usuario.rol,
+                tipoNegocio = usuario.tipoNegocio,
+                tamanoNegocio = usuario.tamanoNegocio,
+                intereses = usuario.intereses,
+                detalleNegocio = usuario.detalleNegocio
+            )
+            if (usuario.tipoNegocio == null) {
+                navigateTo(AppScreen.PerfilNegocio.route)
+            } else {
+                entrarAInicio()
+            }
         }
     }
 
@@ -95,9 +119,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         navigateTo(AppScreen.Inicio.route, popUpToRoute = AppScreen.Bienvenida.route, inclusive = true, singleTop = true)
     }
 
-    // Vuelve a Bienvenida y borra Inicio del historial (la sesión simulada es de la vista 2)
+    // Borra la sesión guardada, vuelve a Bienvenida y saca Inicio del historial
     fun cerrarSesion() {
-        navigateTo(AppScreen.Bienvenida.route, popUpToRoute = AppScreen.Inicio.route, inclusive = true, singleTop = true)
+        viewModelScope.launch {
+            preferencesManager.cerrarSesion()
+            navigateTo(AppScreen.Bienvenida.route, popUpToRoute = AppScreen.Inicio.route, inclusive = true, singleTop = true)
+        }
     }
 
     fun verCurso(cursoId: String) {

@@ -46,10 +46,7 @@ fun AppNavHost(
         // Vista 2: Ingreso y registro
         composable(route = AppScreen.Ingreso.route) {
             IngresoScreen(
-                onIngresoExitoso = { nombreIngresado ->
-                    mainViewModel.guardarNombreUsuario(nombreIngresado)
-                    mainViewModel.navigateTo(AppScreen.PerfilNegocio.route)
-                }
+                onIngresoExitoso = { usuario -> mainViewModel.iniciarSesion(usuario) }
             )
         }
 
