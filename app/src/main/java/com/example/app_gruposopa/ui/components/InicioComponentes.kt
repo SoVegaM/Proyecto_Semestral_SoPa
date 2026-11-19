@@ -104,7 +104,7 @@ fun EncabezadoInicio() {
 
 // Banner que lleva a Cursos
 @Composable
-fun BannerEscuelaUnica(onClick: () -> Unit) {
+fun BannerEscuelaUnica(cantidadCursos: Int, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -141,7 +141,7 @@ fun BannerEscuelaUnica(onClick: () -> Unit) {
                         letterSpacing = 0.5.sp
                     )
                     Text(
-                        text = "6 cursos de formación profesional",
+                        text = if (cantidadCursos == 1) "1 curso de formación profesional" else "$cantidadCursos cursos de formación profesional",
                         color = Blanco,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold

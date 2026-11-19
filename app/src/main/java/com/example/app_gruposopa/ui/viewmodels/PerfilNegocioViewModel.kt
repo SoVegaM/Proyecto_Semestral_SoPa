@@ -5,27 +5,41 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.local.PreferencesManager
 import com.example.app_gruposopa.data.remote.aErrorApi
+import com.example.app_gruposopa.data.remote.dto.UsuarioDTO
 import com.example.app_gruposopa.data.repository.UsuarioRepository
-import com.example.app_gruposopa.domain.model.OpcionesDeNegocio
+import com.example.app_gruposopa.domain.model.EstadoCarga
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-// Vista 3 - Parte con lo último guardado y exige al menos un interés
+// Vista 3 - Las opciones y lo que la cuenta ya eligió vienen del servidor. Exige al menos un interés
 class PerfilNegocioViewModel(application: Application) : AndroidViewModel(application) {
 
     private val preferencesManager = PreferencesManager(application)
     private val repository = UsuarioRepository()
 
-    private val _tipo = MutableStateFlow(OpcionesDeNegocio.tipos.first())
+    private val _estado = MutableStateFlow<EstadoCarga>(EstadoCarga.Cargando)
+    val estado: StateFlow<EstadoCarga> = _estado.asStateFlow()
+
+    // Opciones de cada pregunta (tabla opcion_negocio)
+    private val _tipos = MutableStateFlow<List<String>>(emptyList())
+    val tipos: StateFlow<List<String>> = _tipos.asStateFlow()
+    private val _tamanos = MutableStateFlow<List<String>>(emptyList())
+    val tamanos: StateFlow<List<String>> = _tamanos.asStateFlow()
+    private val _opcionesIntereses = MutableStateFlow<List<String>>(emptyList())
+    val opcionesIntereses: StateFlow<List<String>> = _opcionesIntereses.asStateFlow()
+
+    // Lo elegido
+    private val _tipo = MutableStateFlow("")
     val tipo: StateFlow<String> = _tipo.asStateFlow()
 
-    private val _tamano = MutableStateFlow(OpcionesDeNegocio.tamanos[1])
+    private val _tamano = MutableStateFlow("")
     val tamano: StateFlow<String> = _tamano.asStateFlow()
 
-    private val _intereses = MutableStateFlow(setOf(OpcionesDeNegocio.intereses[0], OpcionesDeNegocio.intereses[1]))
+    private val _intereses = MutableStateFlow<Set<String>>(emptySet())
     val intereses: StateFlow<Set<String>> = _intereses.asStateFlow()
 
     private val _errorIntereses = MutableStateFlow<String?>(null)
@@ -39,11 +53,38 @@ class PerfilNegocioViewModel(application: Application) : AndroidViewModel(applic
     private val _errorServidor = MutableStateFlow<String?>(null)
     val errorServidor: StateFlow<String?> = _errorServidor.asStateFlow()
 
+    // Cuenta tal como la tiene el servidor (se necesita su nombre para guardar)
+    private var usuario: UsuarioDTO? = null
+
     init {
+        cargar()
+    }
+
+    fun cargar() {
         viewModelScope.launch {
-            preferencesManager.tipoNegocio.first()?.let { _tipo.value = it }
-            preferencesManager.tamanoNegocio.first()?.let { _tamano.value = it }
-            preferencesManager.intereses.first()?.let { _intereses.value = it }
+            _estado.value = EstadoCarga.Cargando
+            val usuarioId = preferencesManager.usuarioId.first()
+            if (usuarioId == null) {
+                _estado.value = EstadoCarga.Error(SIN_SESION)
+                return@launch
+            }
+            try {
+                val opciones = async { repository.obtenerOpcionesNegocio() }
+                val cuenta = async { repository.obtener(usuarioId) }
+                val listas = opciones.await()
+                val datos = cuenta.await()
+                usuario = datos
+                _tipos.value = listas.tipos
+                _tamanos.value = listas.tamanos
+                _opcionesIntereses.value = listas.intereses
+                // Si la cuenta ya eligió, parte con eso. Si es nueva, con opciones sugeridas
+                _tipo.value = datos.tipoNegocio ?: listas.tipos.firstOrNull().orEmpty()
+                _tamano.value = datos.tamanoNegocio ?: listas.tamanos.getOrNull(1) ?: listas.tamanos.firstOrNull().orEmpty()
+                _intereses.value = datos.intereses.toSet().ifEmpty { listas.intereses.take(2).toSet() }
+                _estado.value = EstadoCarga.Listo
+            } catch (e: Exception) {
+                _estado.value = EstadoCarga.Error(e.aErrorApi().mensaje)
+            }
         }
     }
 
@@ -61,28 +102,22 @@ class PerfilNegocioViewModel(application: Application) : AndroidViewModel(applic
         _errorIntereses.value = validarIntereses()
     }
 
-    // Primero se guarda en el servidor y, si resulta, también en el celular
     fun guardar(alTerminar: () -> Unit) {
         _errorIntereses.value = validarIntereses()
-        if (_errorIntereses.value != null || _guardando.value) return
+        val cuenta = usuario
+        if (_errorIntereses.value != null || _guardando.value || cuenta == null) return
         viewModelScope.launch {
-            val usuarioId = preferencesManager.usuarioId.first()
-            if (usuarioId == null) {
-                _errorServidor.value = "Ingresa con tu cuenta para guardar tu negocio"
-                return@launch
-            }
             _guardando.value = true
             _errorServidor.value = null
             try {
                 repository.actualizarPerfil(
-                    id = usuarioId,
-                    nombre = preferencesManager.nombreUsuario.first(),
+                    id = cuenta.id,
+                    nombre = cuenta.nombre,
                     tipoNegocio = _tipo.value,
                     tamanoNegocio = _tamano.value,
                     detalleNegocio = "${_tipo.value} - ${_tamano.value}",
                     intereses = _intereses.value.toList()
                 )
-                preferencesManager.guardarNegocio(_tipo.value, _tamano.value, _intereses.value)
                 alTerminar()
             } catch (e: Exception) {
                 _errorServidor.value = e.aErrorApi().mensaje
@@ -94,4 +129,8 @@ class PerfilNegocioViewModel(application: Application) : AndroidViewModel(applic
 
     private fun validarIntereses(): String? =
         if (_intereses.value.isEmpty()) "Elige al menos un interés" else null
+
+    companion object {
+        private const val SIN_SESION = "Ingresa con tu cuenta para completar tu negocio"
+    }
 }

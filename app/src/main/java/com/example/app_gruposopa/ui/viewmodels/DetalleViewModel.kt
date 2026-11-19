@@ -2,6 +2,7 @@ package com.example.app_gruposopa.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.app_gruposopa.data.remote.aErrorApi
 import com.example.app_gruposopa.data.repository.ContenidosRepository
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
 import com.example.app_gruposopa.domain.model.Curso
@@ -53,11 +54,22 @@ class DetalleViewModel(
     val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
     private var trabajoMensaje: Job? = null
 
+    // Guarda o quita en el servidor y avisa cuando responde
     fun toggleGuardado() {
         val id = _videoIdActual.value
-        if (id.isNotEmpty()) {
-            repository.toggleGuardado(id)
-            mostrarMensaje(if (repository.esGuardado(id)) "Guardado en Mis guardados" else "Quitado de Mis guardados")
+        if (id.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                if (repository.esGuardado(id)) {
+                    repository.quitarGuardado(id)
+                    mostrarMensaje("Quitado de Mis guardados")
+                } else {
+                    repository.guardar(id)
+                    mostrarMensaje("Guardado en Mis guardados")
+                }
+            } catch (e: Exception) {
+                mostrarMensaje(e.aErrorApi().mensaje)
+            }
         }
     }
 

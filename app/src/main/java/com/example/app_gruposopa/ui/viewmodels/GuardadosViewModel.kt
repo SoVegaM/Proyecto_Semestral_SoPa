@@ -2,6 +2,7 @@ package com.example.app_gruposopa.ui.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.app_gruposopa.data.remote.aErrorApi
 import com.example.app_gruposopa.data.repository.ContenidosRepository
 import com.example.app_gruposopa.domain.model.Configuracion
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 // Filtros de Mis guardados. Todos va con tipo null
 enum class FiltroGuardados(val etiqueta: String, val tipo: TipoContenido?) {
@@ -47,13 +49,32 @@ class GuardadosViewModel(
         _filtro.value = filtro
     }
 
+    // Aviso si el servidor no pudo guardar el cambio (null = no hay nada que mostrar)
+    private val _mensaje = MutableStateFlow<String?>(null)
+    val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
+
     fun guardarNota(videoId: String, nota: String) {
-        repository.actualizarNota(videoId, nota.take(Configuracion.largoMaximoNota))
+        viewModelScope.launch {
+            try {
+                repository.actualizarNota(videoId, nota.take(Configuracion.largoMaximoNota))
+            } catch (e: Exception) {
+                _mensaje.value = e.aErrorApi().mensaje
+            }
+        }
     }
 
     fun quitarGuardado(videoId: String) {
-        if (repository.esGuardado(videoId)) {
-            repository.toggleGuardado(videoId)
+        if (!repository.esGuardado(videoId)) return
+        viewModelScope.launch {
+            try {
+                repository.quitarGuardado(videoId)
+            } catch (e: Exception) {
+                _mensaje.value = e.aErrorApi().mensaje
+            }
         }
+    }
+
+    fun mensajeMostrado() {
+        _mensaje.value = null
     }
 }

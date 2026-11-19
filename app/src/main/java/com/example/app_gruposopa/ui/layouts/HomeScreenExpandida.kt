@@ -35,6 +35,7 @@ fun HomeScreenExpandida(
 ) {
     val contenidos by viewModel.contenidosFiltrados.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
+    val cantidadCursos by viewModel.cantidadCursos.collectAsState()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsState()
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
 
@@ -75,7 +76,7 @@ fun HomeScreenExpandida(
                         )
                     }
                 }
-                BannerEscuelaUnica(onClick = { onNavigateTab(AppScreen.Cursos.route) })
+                BannerEscuelaUnica(cantidadCursos = cantidadCursos, onClick = { onNavigateTab(AppScreen.Cursos.route) })
             }
 
             // Resultados

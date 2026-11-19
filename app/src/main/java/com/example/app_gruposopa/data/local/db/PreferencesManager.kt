@@ -20,21 +20,22 @@ data class ClavesPreferencias(
     val tamanoTexto: Preferences.Key<Float> = floatPreferencesKey("tamano_texto"),
     val altoContraste: Preferences.Key<Boolean> = booleanPreferencesKey("alto_contraste"),
     val textoNegrita: Preferences.Key<Boolean> = booleanPreferencesKey("texto_negrita"),
+    val fotoPerfil: Preferences.Key<String> = stringPreferencesKey("foto_perfil"),
+    // Sesión: quién ingresó, según el servidor
+    val usuarioId: Preferences.Key<Long> = longPreferencesKey("usuario_id"),
     val nombreUsuario: Preferences.Key<String> = stringPreferencesKey("nombre_usuario"),
+    val correoUsuario: Preferences.Key<String> = stringPreferencesKey("correo_usuario"),
+    val rolUsuario: Preferences.Key<String> = stringPreferencesKey("rol_usuario"),
+    // Ya no se usan (esos datos ahora vienen del servidor). Se borran al cerrar sesión
     val detalleNegocio: Preferences.Key<String> = stringPreferencesKey("detalle_negocio"),
     val tipoNegocio: Preferences.Key<String> = stringPreferencesKey("tipo_negocio"),
     val tamanoNegocio: Preferences.Key<String> = stringPreferencesKey("tamano_negocio"),
     val intereses: Preferences.Key<Set<String>> = stringSetPreferencesKey("intereses"),
-    val fotoPerfil: Preferences.Key<String> = stringPreferencesKey("foto_perfil"),
-    // Ya no se usa (las inscripciones están en el servidor), se borra al cerrar sesión
-    val eventosInscritos: Preferences.Key<Set<String>> = stringSetPreferencesKey("eventos_inscritos"),
-    // Sesión: quién ingresó, según el servidor
-    val usuarioId: Preferences.Key<Long> = longPreferencesKey("usuario_id"),
-    val correoUsuario: Preferences.Key<String> = stringPreferencesKey("correo_usuario"),
-    val rolUsuario: Preferences.Key<String> = stringPreferencesKey("rol_usuario")
+    val eventosInscritos: Preferences.Key<Set<String>> = stringSetPreferencesKey("eventos_inscritos")
 )
 
-// Ajustes y datos del perfil guardados en el celular con DataStore
+// Lo que se guarda en el celular con DataStore: los ajustes de Accesibilidad (son de este celular),
+// la foto de perfil (pendiente de consultar) y la sesión. Los datos de la cuenta vienen del servidor
 class PreferencesManager(private val context: Context) {
 
     private val claves = ClavesPreferencias()
@@ -42,43 +43,24 @@ class PreferencesManager(private val context: Context) {
     val tamanoTexto: Flow<Float> = context.dataStore.data.map { pref -> pref[claves.tamanoTexto] ?: Configuracion.tamanoTextoBase }
     val altoContraste: Flow<Boolean> = context.dataStore.data.map { pref -> pref[claves.altoContraste] ?: false }
     val textoNegrita: Flow<Boolean> = context.dataStore.data.map { pref -> pref[claves.textoNegrita] ?: false }
-    val nombreUsuario: Flow<String> = context.dataStore.data.map { pref -> pref[claves.nombreUsuario] ?: Configuracion.nombreInvitado }
-    val detalleNegocio: Flow<String> = context.dataStore.data.map { pref -> pref[claves.detalleNegocio] ?: Configuracion.detalleNegocioVacio }
-    val tipoNegocio: Flow<String?> = context.dataStore.data.map { pref -> pref[claves.tipoNegocio] }
-    val tamanoNegocio: Flow<String?> = context.dataStore.data.map { pref -> pref[claves.tamanoNegocio] }
-    val intereses: Flow<Set<String>?> = context.dataStore.data.map { pref -> pref[claves.intereses] }
     val fotoPerfil: Flow<String?> = context.dataStore.data.map { pref -> pref[claves.fotoPerfil] }
     // null si nadie ha ingresado
     val usuarioId: Flow<Long?> = context.dataStore.data.map { pref -> pref[claves.usuarioId] }
+    // Para el saludo del menú lateral
+    val nombreUsuario: Flow<String> = context.dataStore.data.map { pref -> pref[claves.nombreUsuario] ?: Configuracion.nombreInvitado }
     val esAdmin: Flow<Boolean> = context.dataStore.data.map { pref -> pref[claves.rolUsuario] == "ADMIN" }
 
-    // Al ingresar o registrarse se guarda lo que mandó el servidor
-    suspend fun guardarSesion(
-        id: Long,
-        nombre: String,
-        correo: String,
-        rol: String,
-        tipoNegocio: String?,
-        tamanoNegocio: String?,
-        intereses: List<String>,
-        detalleNegocio: String?
-    ) {
+    // Al ingresar o registrarse se guarda quién es, según lo que respondió el servidor
+    suspend fun guardarSesion(id: Long, nombre: String, correo: String, rol: String) {
         context.dataStore.edit { pref ->
             pref[claves.usuarioId] = id
             pref[claves.nombreUsuario] = nombre
             pref[claves.correoUsuario] = correo
             pref[claves.rolUsuario] = rol
-            // Si la cuenta todavía no tiene perfil de negocio, no quedan datos de otra cuenta
-            if (tipoNegocio != null) pref[claves.tipoNegocio] = tipoNegocio else pref.remove(claves.tipoNegocio)
-            if (tamanoNegocio != null) pref[claves.tamanoNegocio] = tamanoNegocio else pref.remove(claves.tamanoNegocio)
-            if (intereses.isNotEmpty()) pref[claves.intereses] = intereses.toSet() else pref.remove(claves.intereses)
-            val detalle = detalleNegocio
-                ?: if (tipoNegocio != null && tamanoNegocio != null) "$tipoNegocio - $tamanoNegocio" else null
-            if (detalle != null) pref[claves.detalleNegocio] = detalle else pref.remove(claves.detalleNegocio)
         }
     }
 
-    // Borra la sesión y los datos de la cuenta. Los ajustes de Accesibilidad se mantienen
+    // Borra la sesión y lo de la cuenta. Los ajustes de Accesibilidad se mantienen
     suspend fun cerrarSesion() {
         context.dataStore.edit { pref ->
             listOf(
@@ -97,25 +79,10 @@ class PreferencesManager(private val context: Context) {
         }
     }
 
+    // Cuando se edita el nombre en Perfil, para que el menú salude con el nuevo
     suspend fun guardarNombreUsuario(nombre: String) {
         context.dataStore.edit { pref ->
             pref[claves.nombreUsuario] = nombre
-        }
-    }
-
-    suspend fun guardarPerfil(nombre: String, detalle: String) {
-        context.dataStore.edit { pref ->
-            pref[claves.nombreUsuario] = nombre
-            pref[claves.detalleNegocio] = detalle
-        }
-    }
-
-    suspend fun guardarNegocio(tipo: String, tamano: String, interesesElegidos: Set<String>) {
-        context.dataStore.edit { pref ->
-            pref[claves.tipoNegocio] = tipo
-            pref[claves.tamanoNegocio] = tamano
-            pref[claves.intereses] = interesesElegidos
-            pref[claves.detalleNegocio] = "$tipo - $tamano"
         }
     }
 

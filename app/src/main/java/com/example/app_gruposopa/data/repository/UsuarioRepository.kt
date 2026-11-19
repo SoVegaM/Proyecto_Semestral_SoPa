@@ -3,6 +3,7 @@ package com.example.app_gruposopa.data.repository
 import com.example.app_gruposopa.data.remote.ApiService
 import com.example.app_gruposopa.data.remote.RetrofitInstance
 import com.example.app_gruposopa.data.remote.dto.LoginDTO
+import com.example.app_gruposopa.data.remote.dto.OpcionesNegocioDTO
 import com.example.app_gruposopa.data.remote.dto.PerfilDTO
 import com.example.app_gruposopa.data.remote.dto.RegistroDTO
 import com.example.app_gruposopa.data.remote.dto.UsuarioDTO
@@ -18,6 +19,12 @@ class UsuarioRepository(
 
     suspend fun registrar(nombre: String, correo: String, clave: String): UsuarioDTO =
         api.registrar(RegistroDTO(nombre = nombre.trim(), correo = correo.trim(), clave = clave))
+
+    // El perfil siempre se pide al servidor, no se lee de una copia en el celular
+    suspend fun obtener(id: Long): UsuarioDTO = api.obtenerUsuario(id)
+
+    // Tipos de negocio, tamaños e intereses que se pueden elegir (tabla opcion_negocio)
+    suspend fun obtenerOpcionesNegocio(): OpcionesNegocioDTO = api.obtenerOpcionesNegocio()
 
     // Nombre y datos del negocio (vistas 3 y 8). El servidor reemplaza todo, por eso van todos los datos
     suspend fun actualizarPerfil(

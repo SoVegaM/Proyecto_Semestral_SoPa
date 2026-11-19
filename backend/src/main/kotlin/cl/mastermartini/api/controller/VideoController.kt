@@ -62,7 +62,7 @@ class VideoController(private val videoService: VideoService) {
     ): ResponseEntity<VideoResponseDTO> = ResponseEntity.ok(videoService.actualizar(id, dto))
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Borrar video (admin)", description = "También lo saca de los cursos donde estaba")
+    @Operation(summary = "Borrar video (admin)", description = "También lo saca de los cursos, guardados y vistos donde estaba")
     @ApiResponse(responseCode = "204", description = "Video borrado")
     @ApiResponse(responseCode = "404", description = "El video no existe")
     fun eliminar(@Parameter(description = "Ej: v01") @PathVariable id: String): ResponseEntity<Void> {

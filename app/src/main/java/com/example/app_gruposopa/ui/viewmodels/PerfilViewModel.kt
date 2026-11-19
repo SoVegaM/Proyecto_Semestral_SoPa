@@ -6,7 +6,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.local.PreferencesManager
 import com.example.app_gruposopa.data.remote.aErrorApi
+import com.example.app_gruposopa.data.remote.dto.UsuarioDTO
 import com.example.app_gruposopa.data.repository.UsuarioRepository
+import com.example.app_gruposopa.domain.model.Configuracion
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,19 +17,29 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Vista 8 - Datos del perfil y validación del cuadro de editar
+// Vista 8 - Los datos del perfil se piden al servidor cada vez que se abre.
+// La foto de perfil queda en el celular (pendiente de consultar)
 class PerfilViewModel(application: Application) : AndroidViewModel(application) {
 
     private val preferencesManager = PreferencesManager(application)
     private val repository = UsuarioRepository()
 
-    val nombre: StateFlow<String> = preferencesManager.nombreUsuario
+    private val _estado = MutableStateFlow<EstadoCarga>(EstadoCarga.Cargando)
+    val estado: StateFlow<EstadoCarga> = _estado.asStateFlow()
+
+    // Cuenta tal como la tiene el servidor (null mientras no llega)
+    private val _usuario = MutableStateFlow<UsuarioDTO?>(null)
+
+    val nombre: StateFlow<String> = _usuario
+        .map { it?.nombre.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
-    val detalleNegocio: StateFlow<String> = preferencesManager.detalleNegocio
+    val detalleNegocio: StateFlow<String> = _usuario
+        .map { it?.detalleNegocio ?: if (it == null) "" else Configuracion.detalleNegocioVacio }
         .stateIn(viewModelScope, SharingStarted.Eagerly, "")
     val fotoPerfil: StateFlow<String?> = preferencesManager.fotoPerfil
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -53,6 +66,27 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     // Aviso de abajo si no se pudo cambiar la foto (null = no se ve)
     private val _errorFoto = MutableStateFlow<String?>(null)
     val errorFoto: StateFlow<String?> = _errorFoto.asStateFlow()
+
+    init {
+        cargar()
+    }
+
+    fun cargar() {
+        viewModelScope.launch {
+            _estado.value = EstadoCarga.Cargando
+            val usuarioId = preferencesManager.usuarioId.first()
+            if (usuarioId == null) {
+                _estado.value = EstadoCarga.Error("Ingresa con tu cuenta para ver tu perfil")
+                return@launch
+            }
+            try {
+                _usuario.value = repository.obtener(usuarioId)
+                _estado.value = EstadoCarga.Listo
+            } catch (e: Exception) {
+                _estado.value = EstadoCarga.Error(e.aErrorApi().mensaje)
+            }
+        }
+    }
 
     fun abrirEdicion() {
         _nombreEditado.value = nombre.value
@@ -82,25 +116,26 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         _errorNombre.value = validarNombre(_nombreEditado.value)
         _errorDetalle.value = validarDetalle(_detalleEditado.value)
         if (_errorNombre.value != null || _errorDetalle.value != null || _guardando.value) return
+        val cuenta = _usuario.value
+        if (cuenta == null) {
+            _errorServidor.value = "Todavía no se cargan tus datos, intenta de nuevo"
+            return
+        }
         viewModelScope.launch {
-            val usuarioId = preferencesManager.usuarioId.first()
-            if (usuarioId == null) {
-                _errorServidor.value = "Ingresa con tu cuenta para editar tu perfil"
-                return@launch
-            }
             _guardando.value = true
             _errorServidor.value = null
             try {
                 // El servidor reemplaza todo el perfil, así que van también los datos del negocio
-                repository.actualizarPerfil(
-                    id = usuarioId,
+                _usuario.value = repository.actualizarPerfil(
+                    id = cuenta.id,
                     nombre = _nombreEditado.value,
-                    tipoNegocio = preferencesManager.tipoNegocio.first(),
-                    tamanoNegocio = preferencesManager.tamanoNegocio.first(),
+                    tipoNegocio = cuenta.tipoNegocio,
+                    tamanoNegocio = cuenta.tamanoNegocio,
                     detalleNegocio = _detalleEditado.value,
-                    intereses = preferencesManager.intereses.first()?.toList().orEmpty()
+                    intereses = cuenta.intereses
                 )
-                preferencesManager.guardarPerfil(_nombreEditado.value.trim(), _detalleEditado.value.trim())
+                // El nombre de la sesión es el que saluda en el menú lateral
+                preferencesManager.guardarNombreUsuario(_nombreEditado.value.trim())
                 _editando.value = false
             } catch (e: Exception) {
                 _errorServidor.value = e.aErrorApi().mensaje

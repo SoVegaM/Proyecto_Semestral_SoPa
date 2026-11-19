@@ -34,6 +34,7 @@ fun HomeScreenMediana(
 ) {
     val contenidos by viewModel.contenidosFiltrados.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
+    val cantidadCursos by viewModel.cantidadCursos.collectAsState()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsState()
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
 
@@ -66,7 +67,7 @@ fun HomeScreenMediana(
                         BuscadorContenidos(textoBusqueda, viewModel::onTextoBusquedaChange)
                     }
                     Box(Modifier.weight(1f)) {
-                        BannerEscuelaUnica(onClick = { onNavigateTab(AppScreen.Cursos.route) })
+                        BannerEscuelaUnica(cantidadCursos = cantidadCursos, onClick = { onNavigateTab(AppScreen.Cursos.route) })
                     }
                 }
             }

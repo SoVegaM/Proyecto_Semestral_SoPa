@@ -1,14 +1,8 @@
 package com.example.app_gruposopa.domain.model
 
-// Categorías de los videos y del filtro de Inicio
+// Las categorías de los videos vienen del servidor (tabla categoria).
+// Aquí solo queda la opción del filtro que no filtra nada, que es parte de la app
 data class AppCategorias(
-    val cremas: String = "Cremas Vegetales UHT",
-    val chocolates: String = "Chocolates & Sucedáneos",
-    val gelateria: String = "Gelatería",
-    val panaderia: String = "Panadería & Pastelería",
-
-    // Opción del filtro que no filtra nada
-
     val todas: String = "Todas"
 )
 

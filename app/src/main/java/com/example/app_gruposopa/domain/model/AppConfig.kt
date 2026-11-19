@@ -11,7 +11,6 @@ data class AppConfig(
     val detalleNegocioVacio: String = "Sin datos del negocio",
     // Nombre con el que el JS del reproductor llama a Kotlin
     val nombrePuenteReproductor: String = "PuenteReproductor",
-    val nombreBaseDatos: String = "master_martini.db",
     val nombreDataStore: String = "settings_preferences"
 )
 

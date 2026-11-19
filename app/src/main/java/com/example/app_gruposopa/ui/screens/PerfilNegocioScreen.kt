@@ -20,7 +20,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.app_gruposopa.domain.model.OpcionesDeNegocio
+import com.example.app_gruposopa.domain.model.EstadoCarga
+import com.example.app_gruposopa.ui.components.PantallaCargando
+import com.example.app_gruposopa.ui.components.PantallaError
 import com.example.app_gruposopa.ui.theme.*
 import com.example.app_gruposopa.ui.viewmodels.PerfilNegocioViewModel
 
@@ -37,6 +39,10 @@ fun PerfilNegocioScreen(
     val errorIntereses by viewModel.errorIntereses.collectAsState()
     val guardando by viewModel.guardando.collectAsState()
     val errorServidor by viewModel.errorServidor.collectAsState()
+    val estado by viewModel.estado.collectAsState()
+    val tipos by viewModel.tipos.collectAsState()
+    val tamanos by viewModel.tamanos.collectAsState()
+    val opcionesIntereses by viewModel.opcionesIntereses.collectAsState()
 
     Scaffold(
         containerColor = GrisFondoSuave,
@@ -54,6 +60,19 @@ fun PerfilNegocioScreen(
             )
         }
     ) { innerPadding ->
+        // Las opciones y los datos de la cuenta vienen del servidor
+        when (val estadoActual = estado) {
+            is EstadoCarga.Cargando -> {
+                PantallaCargando(modifier = Modifier.padding(innerPadding))
+                return@Scaffold
+            }
+            is EstadoCarga.Error -> {
+                PantallaError(estadoActual.mensaje, viewModel::cargar, Modifier.padding(innerPadding))
+                return@Scaffold
+            }
+            is EstadoCarga.Listo -> Unit
+        }
+
         // En tablet el contenido no pasa de 640dp de ancho y queda centrado
         Box(
             modifier = Modifier
@@ -105,7 +124,7 @@ fun PerfilNegocioScreen(
                     ) {
                         TituloSeccion(Icons.Default.Storefront, "Tipo de negocio")
                         GrupoOpciones(
-                            opciones = OpcionesDeNegocio.tipos,
+                            opciones = tipos,
                             estaElegida = { it == tipo },
                             onClick = viewModel::seleccionarTipo
                         )
@@ -114,7 +133,7 @@ fun PerfilNegocioScreen(
 
                         TituloSeccion(Icons.Default.Groups, "Tamaño aproximado")
                         GrupoOpciones(
-                            opciones = OpcionesDeNegocio.tamanos,
+                            opciones = tamanos,
                             estaElegida = { it == tamano },
                             onClick = viewModel::seleccionarTamano
                         )
@@ -123,7 +142,7 @@ fun PerfilNegocioScreen(
 
                         TituloSeccion(Icons.Default.Favorite, "Te interesa")
                         GrupoOpciones(
-                            opciones = OpcionesDeNegocio.intereses,
+                            opciones = opcionesIntereses,
                             estaElegida = { it in intereses },
                             onClick = viewModel::alternarInteres
                         )

@@ -1,6 +1,12 @@
 package com.example.app_gruposopa.data.remote
 
+import com.example.app_gruposopa.data.remote.dto.CategoriaDTO
 import com.example.app_gruposopa.data.remote.dto.CursoDTO
+import com.example.app_gruposopa.data.remote.dto.GuardadoDTO
+import com.example.app_gruposopa.data.remote.dto.NotaDTO
+import com.example.app_gruposopa.data.remote.dto.OpcionesNegocioDTO
+import com.example.app_gruposopa.data.remote.dto.VideoUsuarioDTO
+import com.example.app_gruposopa.data.remote.dto.VistoDTO
 import com.example.app_gruposopa.data.remote.dto.CursoRequestDTO
 import com.example.app_gruposopa.data.remote.dto.EventoDTO
 import com.example.app_gruposopa.data.remote.dto.EventoRequestDTO
@@ -95,6 +101,36 @@ interface ApiService {
 
     @DELETE("api/v1/usuarios/{id}")
     suspend fun borrarUsuario(@Path("id") id: Long): Response<Unit>
+
+    // Listas: categorías y opciones del Perfil de negocio
+    @GET("api/v1/categorias")
+    suspend fun obtenerCategorias(): List<CategoriaDTO>
+
+    @GET("api/v1/opciones-negocio")
+    suspend fun obtenerOpcionesNegocio(): OpcionesNegocioDTO
+
+    // Mis guardados y vistos de cada cuenta
+    @GET("api/v1/usuarios/{id}/guardados")
+    suspend fun obtenerGuardados(@Path("id") usuarioId: Long): List<GuardadoDTO>
+
+    @POST("api/v1/usuarios/{id}/guardados")
+    suspend fun guardar(@Path("id") usuarioId: Long, @Body video: VideoUsuarioDTO): GuardadoDTO
+
+    @PUT("api/v1/usuarios/{id}/guardados/{videoId}")
+    suspend fun editarNota(
+        @Path("id") usuarioId: Long,
+        @Path("videoId") videoId: String,
+        @Body nota: NotaDTO
+    ): GuardadoDTO
+
+    @DELETE("api/v1/usuarios/{id}/guardados/{videoId}")
+    suspend fun quitarGuardado(@Path("id") usuarioId: Long, @Path("videoId") videoId: String): Response<Unit>
+
+    @GET("api/v1/usuarios/{id}/vistos")
+    suspend fun obtenerVistos(@Path("id") usuarioId: Long): List<VistoDTO>
+
+    @POST("api/v1/usuarios/{id}/vistos")
+    suspend fun marcarVisto(@Path("id") usuarioId: Long, @Body video: VideoUsuarioDTO): VistoDTO
 
     // Inscripciones
     @GET("api/v1/usuarios/{id}/inscripciones")

@@ -28,6 +28,8 @@ fun Throwable.aErrorApi(): ErrorApi = when (this) {
     }
     // No hubo respuesta: servidor apagado, sin internet o dirección equivocada
     is IOException -> ErrorApi("No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.")
+    // Avisos de la propia app, ej: "Ingresa con tu cuenta..."
+    is IllegalStateException -> ErrorApi(message ?: "Ocurrió un error inesperado")
     else -> ErrorApi("Ocurrió un error inesperado")
 }
 

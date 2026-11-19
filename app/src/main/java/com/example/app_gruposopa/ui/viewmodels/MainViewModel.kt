@@ -64,11 +64,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 id = usuario.id,
                 nombre = usuario.nombre,
                 correo = usuario.correo,
-                rol = usuario.rol,
-                tipoNegocio = usuario.tipoNegocio,
-                tamanoNegocio = usuario.tamanoNegocio,
-                intereses = usuario.intereses,
-                detalleNegocio = usuario.detalleNegocio
+                rol = usuario.rol
             )
             if (usuario.tipoNegocio == null) {
                 navigateTo(AppScreen.PerfilNegocio.route)

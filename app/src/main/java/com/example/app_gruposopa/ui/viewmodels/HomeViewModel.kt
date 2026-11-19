@@ -49,14 +49,15 @@ class HomeViewModel(
             id?.let { videoId -> videos.find { it.id == videoId } }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    // "Todas" + las categorías que aparecen en los videos
-    val categorias: StateFlow<List<String>> = repository.videos
-        .map { videos -> listOf(Categorias.todas) + videos.map { it.categoria }.distinct() }
-        .stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5000),
-            listOf(Categorias.todas) + repository.obtenerVideos().map { it.categoria }.distinct()
-        )
+    // "Todas" + las categorías del servidor, en su orden
+    val categorias: StateFlow<List<String>> = repository.categorias
+        .map { listOf(Categorias.todas) + it }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), listOf(Categorias.todas))
+
+    // Para el banner de Escuela Única: la cantidad real de cursos
+    val cantidadCursos: StateFlow<Int> = repository.cursos
+        .map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), repository.obtenerCursos().size)
 
     fun seleccionarCategoria(categoria: String) {
         _categoriaSeleccionada.value = categoria

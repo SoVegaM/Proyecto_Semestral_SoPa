@@ -32,6 +32,7 @@ fun HomeScreenCompacta(
 ) {
     val contenidos by viewModel.contenidosFiltrados.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
+    val cantidadCursos by viewModel.cantidadCursos.collectAsState()
     val categoriaSeleccionada by viewModel.categoriaSeleccionada.collectAsState()
     val textoBusqueda by viewModel.textoBusqueda.collectAsState()
 
@@ -53,7 +54,7 @@ fun HomeScreenCompacta(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { EncabezadoInicio() }
-            item { BannerEscuelaUnica(onClick = { onNavigateTab(AppScreen.Cursos.route) }) }
+            item { BannerEscuelaUnica(cantidadCursos = cantidadCursos, onClick = { onNavigateTab(AppScreen.Cursos.route) }) }
             item { BuscadorContenidos(textoBusqueda, viewModel::onTextoBusquedaChange) }
             item { TituloSeccion("Especialidades") }
             item {

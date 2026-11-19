@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.navigation.AppScreen
 import com.example.app_gruposopa.ui.components.BarraNavegacionInferior
 import com.example.app_gruposopa.ui.components.IconoValidacion
@@ -58,6 +59,7 @@ fun PerfilScreen(
     val fotoPerfil by viewModel.fotoPerfil.collectAsState()
     val editando by viewModel.editando.collectAsState()
     val errorFoto by viewModel.errorFoto.collectAsState()
+    val estado by viewModel.estado.collectAsState()
 
     // Recurso nativo: abre la galería del celular
     val galeria = rememberLauncherForActivityResult(
@@ -110,6 +112,34 @@ fun PerfilScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // Los datos del perfil vienen del servidor
+                when (val estadoActual = estado) {
+                    is EstadoCarga.Cargando -> LinearProgressIndicator(
+                        color = VerdeFondo,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    is EstadoCarga.Error -> Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .padding(12.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = estadoActual.mensaje,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = viewModel::cargar) { Text("Reintentar") }
+                        }
+                    }
+                    is EstadoCarga.Listo -> Unit
+                }
+
                 // Cabecera Usuario
                 Card(
                     modifier = Modifier.fillMaxWidth(),
