@@ -9,6 +9,7 @@ import com.example.app_gruposopa.data.remote.dto.UsuarioDTO
 import com.example.app_gruposopa.data.repository.UsuarioRepository
 import com.example.app_gruposopa.domain.model.EstadoCarga
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -69,10 +70,12 @@ class PerfilNegocioViewModel(application: Application) : AndroidViewModel(applic
                 return@launch
             }
             try {
-                val opciones = async { repository.obtenerOpcionesNegocio() }
-                val cuenta = async { repository.obtener(usuarioId) }
-                val listas = opciones.await()
-                val datos = cuenta.await()
+                // coroutineScope: si un pedido falla, el error llega al catch y no cierra la app
+                val (listas, datos) = coroutineScope {
+                    val opciones = async { repository.obtenerOpcionesNegocio() }
+                    val cuenta = async { repository.obtener(usuarioId) }
+                    opciones.await() to cuenta.await()
+                }
                 usuario = datos
                 _tipos.value = listas.tipos
                 _tamanos.value = listas.tamanos

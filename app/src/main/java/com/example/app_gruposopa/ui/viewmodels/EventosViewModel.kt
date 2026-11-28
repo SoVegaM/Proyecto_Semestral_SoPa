@@ -9,6 +9,7 @@ import com.example.app_gruposopa.data.repository.EventosRepository
 import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.domain.model.Evento
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,10 +56,13 @@ class EventosViewModel(application: Application) : AndroidViewModel(application)
                 return@launch
             }
             try {
-                val eventos = async { repository.obtenerEventos() }
-                val inscripciones = async { repository.obtenerInscripciones(usuarioId) }
-                _eventos.value = eventos.await()
-                _inscripciones.value = inscripciones.await().associate { it.eventoId to it.id }
+                // coroutineScope: si un pedido falla, el error llega al catch y no cierra la app
+                coroutineScope {
+                    val eventos = async { repository.obtenerEventos() }
+                    val inscripciones = async { repository.obtenerInscripciones(usuarioId) }
+                    _eventos.value = eventos.await()
+                    _inscripciones.value = inscripciones.await().associate { it.eventoId to it.id }
+                }
                 _estado.value = EstadoCarga.Listo
             } catch (e: Exception) {
                 _estado.value = EstadoCarga.Error(e.aErrorApi().mensaje)

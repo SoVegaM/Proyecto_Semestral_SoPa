@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -96,14 +97,17 @@ class ContenidosRepository(
         trabajoCarga = scope.launch {
             _estadoCatalogo.value = EstadoCarga.Cargando
             try {
-                // Los tres pedidos van al mismo tiempo
-                val videos = async { api.obtenerVideos() }
-                val cursos = async { api.obtenerCursos() }
-                val categorias = async { api.obtenerCategorias() }
-                // Primero los videos: los cursos los buscan por id
-                _videos.value = videos.await().map { it.aModelo() }
-                _cursos.value = cursos.await().map { it.aModelo() }
-                _categorias.value = categorias.await().map { it.nombre }
+                // Los tres pedidos van al mismo tiempo. coroutineScope hace que, si uno falla,
+                // el error llegue al catch y no cierre la app (ej: servidor apagado)
+                coroutineScope {
+                    val videos = async { api.obtenerVideos() }
+                    val cursos = async { api.obtenerCursos() }
+                    val categorias = async { api.obtenerCategorias() }
+                    // Primero los videos: los cursos los buscan por id
+                    _videos.value = videos.await().map { it.aModelo() }
+                    _cursos.value = cursos.await().map { it.aModelo() }
+                    _categorias.value = categorias.await().map { it.nombre }
+                }
                 _estadoCatalogo.value = EstadoCarga.Listo
             } catch (e: Exception) {
                 Log.w("ContenidosRepository", "No se pudo cargar el catálogo", e)
@@ -115,15 +119,17 @@ class ContenidosRepository(
 
     private suspend fun cargarDatosDeUsuario(id: Long) {
         try {
-            val guardados = scope.async { api.obtenerGuardados(id) }
-            val vistos = scope.async { api.obtenerVistos(id) }
-            val listaGuardados = guardados.await()
-            _guardadosRecientes.value = listaGuardados.map { it.videoId }
-            _guardados.value = listaGuardados.map { it.videoId }.toSet()
-            _notas.value = listaGuardados.filter { it.nota.isNotBlank() }.associate { it.videoId to it.nota }
-            val listaVistos = vistos.await()
-            _videosVistos.value = listaVistos.map { it.videoId }.toSet()
-            _ultimoVisto.value = listaVistos.firstOrNull()?.videoId
+            coroutineScope {
+                val guardados = async { api.obtenerGuardados(id) }
+                val vistos = async { api.obtenerVistos(id) }
+                val listaGuardados = guardados.await()
+                _guardadosRecientes.value = listaGuardados.map { it.videoId }
+                _guardados.value = listaGuardados.map { it.videoId }.toSet()
+                _notas.value = listaGuardados.filter { it.nota.isNotBlank() }.associate { it.videoId to it.nota }
+                val listaVistos = vistos.await()
+                _videosVistos.value = listaVistos.map { it.videoId }.toSet()
+                _ultimoVisto.value = listaVistos.firstOrNull()?.videoId
+            }
         } catch (e: Exception) {
             Log.w("ContenidosRepository", "No se pudieron cargar los guardados y vistos", e)
         }
