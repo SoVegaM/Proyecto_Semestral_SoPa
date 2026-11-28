@@ -85,13 +85,16 @@ class ContenidosRepository(
         scope.launch {
             PreferencesManager(context).usuarioId.distinctUntilChanged().collect { id ->
                 usuarioId = id
+                // Retrofit la manda en cada pedido (encabezado X-Usuario-Id)
+                RetrofitInstance.usuarioId = id
                 if (id != null) cargarDatosDeUsuario(id) else limpiarDatosDeUsuario()
             }
         }
     }
 
-    // Pide videos, cursos y categorías. Se llama al abrir la app, al tocar Reintentar
-    // y cuando el admin cambia algo. Si ya hay una carga en curso no parte otra
+    // Pide videos, cursos y categorías, y los guardados y vistos de la cuenta. Se llama al abrir la app,
+    // al entrar a Inicio, Cursos, Detalle o Guardados, al tocar Reintentar y cuando el admin cambia algo.
+    // Si ya hay una carga en curso no parte otra
     fun cargarCatalogo() {
         if (trabajoCarga?.isActive == true) return
         trabajoCarga = scope.launch {
@@ -108,10 +111,16 @@ class ContenidosRepository(
                     _cursos.value = cursos.await().map { it.aModelo() }
                     _categorias.value = categorias.await().map { it.nombre }
                 }
+                usuarioId?.let { cargarDatosDeUsuario(it) }
                 _estadoCatalogo.value = EstadoCarga.Listo
             } catch (e: Exception) {
                 Log.w("ContenidosRepository", "No se pudo cargar el catálogo", e)
-                // Si ya había datos se siguen mostrando, solo cambia el estado
+                // Sin servidor no se muestra nada: se borra lo que había en memoria
+                // y las pantallas muestran el error con el botón Reintentar
+                _videos.value = emptyList()
+                _cursos.value = emptyList()
+                _categorias.value = emptyList()
+                limpiarDatosDeUsuario()
                 _estadoCatalogo.value = EstadoCarga.Error(e.aErrorApi().mensaje)
             }
         }

@@ -54,7 +54,7 @@ Pantalla → ViewModel → Repository → Retrofit  →  Controller → Service 
 - **Service:** aplica las reglas (ej: no inscribirse dos veces, cupos, que quede al menos un admin).
 - **Repository JPA:** lee y guarda en MySQL.
 
-Si la API responde con un error, la app muestra su mensaje (ej: "Ya existe una cuenta con ese correo"). Si el servidor no responde, muestra un aviso con el botón Reintentar.
+Si la API responde con un error, la app muestra su mensaje (ej: "Ya existe una cuenta con ese correo"). Si el servidor no responde, la app no muestra datos: cada pantalla los pide de nuevo al abrirse y, si no hay respuesta, muestra un aviso con el botón Reintentar.
 
 En el celular solo se guarda con DataStore la sesión (id, nombre, correo y rol), la foto de perfil y los ajustes de accesibilidad.
 
@@ -167,6 +167,8 @@ La base parte con una cuenta ADMIN de prueba:
 - Contraseña: `admin123`
 
 Las cuentas que se crean desde la app son CLIENTE. Un admin puede cambiarlas a ADMIN desde Administración > Usuarios.
+
+Los endpoints de administración (agregar, editar y borrar videos, cursos y eventos, ver inscritos y manejar usuarios) piden el encabezado `X-Usuario-Id` con el id de una cuenta ADMIN. La app lo manda sola en cada pedido. Sin ese encabezado el servidor responde 401, y con una cuenta CLIENTE responde 403. Para probarlos en Swagger se escribe `1` (la cuenta admin) en el campo `X-Usuario-Id`.
 
 ## Pruebas
 

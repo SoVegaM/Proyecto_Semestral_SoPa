@@ -104,6 +104,11 @@ fun DetalleScreen(
     // rememberSaveable para que no se pierda al girar el celular
     var errorEmbebido by rememberSaveable { mutableStateOf(false) }
 
+    // Cada vez que se entra se piden los datos al servidor. Si no responde, se muestra el error
+    LaunchedEffect(Unit) {
+        viewModel.reintentar()
+    }
+
     // Programa el recordatorio si las notificaciones están activas
     val programarRecordatorio = {
         if (NotificationManagerCompat.from(context).areNotificationsEnabled()) {

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.app_gruposopa.data.remote.aErrorApi
 import com.example.app_gruposopa.data.repository.ContenidosRepository
+import com.example.app_gruposopa.domain.model.EstadoCarga
 import com.example.app_gruposopa.domain.model.Configuracion
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
 import com.example.app_gruposopa.domain.model.TipoContenido
@@ -30,7 +31,7 @@ class GuardadosViewModel(
     val filtro: StateFlow<FiltroGuardados> = _filtro.asStateFlow()
 
     // Lista completa sin filtro (la más nueva primero), para el mensaje cuando no hay nada.
-    // Los ids vienen de Room y los datos del video del servidor. Si el admin borró un video, no aparece
+    // Los ids y los datos del video vienen del servidor. Si el admin borró un video, no aparece
     val guardados: StateFlow<List<ContenidoMasterMartini>> =
         combine(repository.guardadosRecientes, repository.videos) { ids, videos ->
             val catalogo = videos.associateBy { it.id }
@@ -44,6 +45,11 @@ class GuardadosViewModel(
         combine(guardados, _filtro) { lista, filtro ->
             if (filtro.tipo == null) lista else lista.filter { it.tipo == filtro.tipo }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Si el servidor no responde se muestra el error en vez de la lista
+    val estado: StateFlow<EstadoCarga> = repository.estadoCatalogo
+
+    fun reintentar() = repository.cargarCatalogo()
 
     fun seleccionarFiltro(filtro: FiltroGuardados) {
         _filtro.value = filtro

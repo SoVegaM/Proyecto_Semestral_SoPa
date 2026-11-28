@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.app_gruposopa.domain.model.Configuracion
 import com.example.app_gruposopa.domain.model.ContenidoMasterMartini
+import com.example.app_gruposopa.domain.model.EstadoCarga
+import com.example.app_gruposopa.ui.components.PantallaError
 import com.example.app_gruposopa.ui.theme.*
 import com.example.app_gruposopa.ui.utils.esPantallaAncha
 import com.example.app_gruposopa.ui.viewmodels.FiltroGuardados
@@ -47,8 +49,14 @@ fun GuardadosScreen(
     val guardadosFiltrados by viewModel.guardadosFiltrados.collectAsState()
     val notas by viewModel.notas.collectAsState()
     val mensaje by viewModel.mensaje.collectAsState()
+    val estado by viewModel.estado.collectAsState()
     val ancha = esPantallaAncha()
     val context = LocalContext.current
+
+    // Cada vez que se entra se piden los datos al servidor. Si no responde, se muestra el error
+    LaunchedEffect(Unit) {
+        viewModel.reintentar()
+    }
 
     // Si el servidor no pudo guardar la nota o quitar el video
     LaunchedEffect(mensaje) {
@@ -100,6 +108,18 @@ fun GuardadosScreen(
             )
         }
     ) { innerPadding ->
+        // Sin servidor no hay guardados que mostrar
+        val estadoActual = estado
+        if (estadoActual is EstadoCarga.Error) {
+            PantallaError(
+                mensaje = estadoActual.mensaje,
+                onReintentar = viewModel::reintentar,
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .background(GrisFondoSuave)
+            )
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .padding(innerPadding)

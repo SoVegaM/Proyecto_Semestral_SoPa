@@ -64,6 +64,11 @@ fun CursosScreen(
     // Dónde está cada tarjeta, para poder bajar hasta un curso
     val posiciones = remember { mutableStateMapOf<String, Int>() }
 
+    // Cada vez que se entra se piden los datos al servidor. Si no responde, se muestra el error
+    LaunchedEffect(Unit) {
+        viewModel.reintentar()
+    }
+
     // Si se llegó desde "Ver curso", se abre ese curso y se baja hasta él
     LaunchedEffect(cursoParaAbrir) {
         val id = cursoParaAbrir ?: return@LaunchedEffect

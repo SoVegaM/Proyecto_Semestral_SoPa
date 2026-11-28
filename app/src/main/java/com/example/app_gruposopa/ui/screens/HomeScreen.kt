@@ -15,6 +15,7 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +57,11 @@ fun HomeScreen(
     val alto = windowSizeClass.heightSizeClass
     val estado by viewModel.estado.collectAsState()
     val ultimoVisto by viewModel.ultimoVisto.collectAsState()
+
+    // Cada vez que se entra se piden los datos al servidor. Si no responde, se muestra el error
+    LaunchedEffect(Unit) {
+        viewModel.reintentar()
+    }
 
     // Menú lateral
     val estadoMenu = rememberDrawerState(DrawerValue.Closed)
