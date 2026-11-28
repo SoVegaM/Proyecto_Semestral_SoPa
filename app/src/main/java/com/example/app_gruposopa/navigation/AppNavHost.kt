@@ -126,7 +126,10 @@ fun AppNavHost(
 
         // Vista 8: Perfil
         composable(route = AppScreen.Perfil.route) {
+            val esAdmin by mainViewModel.esAdmin.collectAsState()
             PerfilScreen(
+                esAdmin = esAdmin,
+                onAdministracionClick = { mainViewModel.navigateTo(AppScreen.Admin.route) },
                 onMisGuardadosClick = { mainViewModel.navigateTo(AppScreen.Guardados.route) },
                 onAccesibilidadClick = { mainViewModel.navigateTo(AppScreen.Accesibilidad.route) },
                 onCerrarSesionClick = { mainViewModel.cerrarSesion() },

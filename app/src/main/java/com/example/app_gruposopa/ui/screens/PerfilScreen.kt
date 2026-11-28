@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AccessibilityNew
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
@@ -51,7 +52,10 @@ fun PerfilScreen(
     onMisGuardadosClick: () -> Unit = {},
     onAccesibilidadClick: () -> Unit = {},
     onCerrarSesionClick: () -> Unit = {},
-    onNavigateTab: (String) -> Unit = {}
+    onNavigateTab: (String) -> Unit = {},
+    // Solo las cuentas ADMIN ven la opción Administración
+    esAdmin: Boolean = false,
+    onAdministracionClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val nombre by viewModel.nombre.collectAsState()
@@ -192,6 +196,14 @@ fun PerfilScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column {
+                        if (esAdmin) {
+                            OpcionPerfilItem(
+                                icon = Icons.Default.AdminPanelSettings,
+                                titulo = "Administración",
+                                onClick = onAdministracionClick
+                            )
+                            HorizontalDivider(color = GrisFondoSuave)
+                        }
                         OpcionPerfilItem(
                             icon = Icons.Default.Bookmark,
                             titulo = "Mis guardados",

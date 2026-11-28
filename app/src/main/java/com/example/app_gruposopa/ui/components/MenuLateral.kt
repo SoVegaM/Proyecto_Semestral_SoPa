@@ -59,18 +59,19 @@ fun MenuLateral(
             )
             HorizontalDivider(color = GrisFondoSuave)
 
+            // Para el admin, lo primero es Administración
+            if (esAdmin) {
+                TituloGrupo("Administración")
+                OpcionDelMenu(Icons.Default.AdminPanelSettings, "Administrar contenido", "Videos, cursos, eventos y usuarios") {
+                    onOpcion(OpcionMenu.ADMIN)
+                }
+            }
+
             TituloGrupo("Mis cosas")
             OpcionDelMenu(Icons.Default.Bookmark, "Mis guardados") { onOpcion(OpcionMenu.GUARDADOS) }
             if (ultimoVisto != null) {
                 OpcionDelMenu(Icons.Default.PlayCircle, "Seguir viendo", ultimoVisto) {
                     onOpcion(OpcionMenu.SEGUIR_VIENDO)
-                }
-            }
-
-            if (esAdmin) {
-                TituloGrupo("Administración")
-                OpcionDelMenu(Icons.Default.AdminPanelSettings, "Administrar contenido", "Videos, cursos, eventos y usuarios") {
-                    onOpcion(OpcionMenu.ADMIN)
                 }
             }
 
