@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.app_gruposopa.ui.components.OpcionMenu
 import com.example.app_gruposopa.ui.screens.AccesibilidadScreen
+import com.example.app_gruposopa.ui.screens.AdminScreen
 import com.example.app_gruposopa.ui.screens.BienvenidaScreen
 import com.example.app_gruposopa.ui.screens.CursosScreen
 import com.example.app_gruposopa.ui.screens.DetalleScreen
@@ -62,8 +63,10 @@ fun AppNavHost(
         // Vista 4: Inicio (Centro técnico)
         composable(route = AppScreen.Inicio.route) {
             val nombreUsuario by mainViewModel.nombreUsuario.collectAsState()
+            val esAdmin by mainViewModel.esAdmin.collectAsState()
             HomeScreen(
                 nombreUsuario = nombreUsuario,
+                esAdmin = esAdmin,
                 onContenidoClick = { video ->
                     mainViewModel.irADetalle(video.id)
                 },
@@ -76,6 +79,7 @@ fun AppNavHost(
                         OpcionMenu.ACCESIBILIDAD -> mainViewModel.navigateTo(AppScreen.Accesibilidad.route)
                         OpcionMenu.ASESOR -> mainViewModel.irAPestana(AppScreen.Eventos.route)
                         OpcionMenu.SOBRE -> mainViewModel.navigateTo(AppScreen.Sobre.route)
+                        OpcionMenu.ADMIN -> mainViewModel.navigateTo(AppScreen.Admin.route)
                         OpcionMenu.CERRAR_SESION -> mainViewModel.cerrarSesion()
                     }
                 }
@@ -150,6 +154,11 @@ fun AppNavHost(
         // Sobre Master Martini (desde el menú lateral)
         composable(route = AppScreen.Sobre.route) {
             SobreMasterMartiniScreen(onVolverClick = { mainViewModel.navigateBack() })
+        }
+
+        // Administración (desde el menú lateral, solo cuentas ADMIN)
+        composable(route = AppScreen.Admin.route) {
+            AdminScreen(onVolverClick = { mainViewModel.navigateBack() })
         }
     }
 }

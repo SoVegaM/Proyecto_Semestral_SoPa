@@ -93,10 +93,16 @@ data class AppScreen(
             descripcion = "Quiénes son Master Martini y Unigrà, y enlace a su sitio web"
         )
 
+        val Admin = AppScreen(
+            route = Rutas.admin,
+            nombre = "Administración",
+            descripcion = "Solo cuentas ADMIN: agregar, editar y borrar videos, cursos, eventos y usuarios"
+        )
+
         // Tienen que ir después de las pantallas, porque se arman con ellas
         val todasLasVistas: List<AppScreen> = listOf(
             Bienvenida, Ingreso, PerfilNegocio, Inicio, Detalle,
-            Cursos, Eventos, Perfil, Accesibilidad, Guardados, Sobre
+            Cursos, Eventos, Perfil, Accesibilidad, Guardados, Sobre, Admin
         )
 
         // Pestañas de la barra inferior

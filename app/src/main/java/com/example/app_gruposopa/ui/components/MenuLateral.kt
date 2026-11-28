@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayCircle
@@ -23,11 +24,13 @@ import com.example.app_gruposopa.R
 import com.example.app_gruposopa.ui.theme.*
 
 // Opciones del menú lateral
-enum class OpcionMenu { GUARDADOS, SEGUIR_VIENDO, ACCESIBILIDAD, ASESOR, SOBRE, CERRAR_SESION }
+enum class OpcionMenu { GUARDADOS, SEGUIR_VIENDO, ACCESIBILIDAD, ASESOR, SOBRE, ADMIN, CERRAR_SESION }
 
 @Composable
 fun MenuLateral(
     nombreUsuario: String,
+    // Solo las cuentas ADMIN ven la opción Administración
+    esAdmin: Boolean = false,
     // Título del último video visto, null si todavía no ve ninguno
     ultimoVisto: String?,
     onOpcion: (OpcionMenu) -> Unit
@@ -61,6 +64,13 @@ fun MenuLateral(
             if (ultimoVisto != null) {
                 OpcionDelMenu(Icons.Default.PlayCircle, "Seguir viendo", ultimoVisto) {
                     onOpcion(OpcionMenu.SEGUIR_VIENDO)
+                }
+            }
+
+            if (esAdmin) {
+                TituloGrupo("Administración")
+                OpcionDelMenu(Icons.Default.AdminPanelSettings, "Administrar contenido", "Videos, cursos, eventos y usuarios") {
+                    onOpcion(OpcionMenu.ADMIN)
                 }
             }
 

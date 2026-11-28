@@ -13,6 +13,7 @@ data class AppRoutes(
     val accesibilidad: String = "accesibilidad",
     val guardados: String = "guardados",
     val sobre: String = "sobre_master_martini",
+    val admin: String = "administracion",
     // Detalle lleva el id del video, ej: detalle/v01
     val argVideoId: String = "videoId"
 ) {

@@ -56,7 +56,11 @@ class MainActivity : ComponentActivity() {
                                     restoreState = event.saveState
                                 }
                             }
-                            is NavigationEvent.PopBackStack -> navController.popBackStack()
+                            // Solo vuelve si hay una pantalla atrás. Si se toca dos veces Volver
+                            // se sacaba también Inicio y la app quedaba en blanco
+                            is NavigationEvent.PopBackStack -> {
+                                if (navController.previousBackStackEntry != null) navController.popBackStack()
+                            }
                             is NavigationEvent.NavigateUp -> navController.navigateUp()
                         }
                     }

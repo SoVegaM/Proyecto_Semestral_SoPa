@@ -39,6 +39,11 @@ fun EventosScreen(
     val procesando by viewModel.procesando.collectAsState()
     val mensaje by viewModel.mensaje.collectAsState()
 
+    // Cada vez que se entra a la pestaña se piden los eventos de nuevo
+    LaunchedEffect(Unit) {
+        viewModel.cargar()
+    }
+
     // Avisos del ViewModel (inscrito, cancelado, sin cupos...)
     LaunchedEffect(mensaje) {
         mensaje?.let {

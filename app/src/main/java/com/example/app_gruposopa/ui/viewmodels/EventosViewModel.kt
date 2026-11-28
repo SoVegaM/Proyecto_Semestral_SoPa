@@ -44,13 +44,11 @@ class EventosViewModel(application: Application) : AndroidViewModel(application)
     private val _mensaje = MutableStateFlow<String?>(null)
     val mensaje: StateFlow<String?> = _mensaje.asStateFlow()
 
-    init {
-        cargar()
-    }
-
+    // La pantalla lo llama cada vez que se abre, así aparecen los eventos que agregó el admin.
+    // La ruedita sale solo la primera vez, después se cambia la lista sin parpadear
     fun cargar() {
         viewModelScope.launch {
-            _estado.value = EstadoCarga.Cargando
+            if (_eventos.value.isEmpty()) _estado.value = EstadoCarga.Cargando
             val usuarioId = preferencesManager.usuarioId.first()
             if (usuarioId == null) {
                 _estado.value = EstadoCarga.Error(SIN_SESION)

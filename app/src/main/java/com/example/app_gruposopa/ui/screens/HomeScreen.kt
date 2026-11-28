@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     nombreUsuario: String = Configuracion.nombreInvitado,
+    esAdmin: Boolean = false,
     onContenidoClick: (ContenidoMasterMartini) -> Unit = {},
     onNavigateTab: (String) -> Unit = {},
     onGuardadosClick: () -> Unit = {},
@@ -73,6 +74,7 @@ fun HomeScreen(
         drawerContent = {
             MenuLateral(
                 nombreUsuario = nombreUsuario,
+                esAdmin = esAdmin,
                 ultimoVisto = ultimoVisto?.titulo,
                 onOpcion = { opcion ->
                     scope.launch {
