@@ -3,6 +3,10 @@ package cl.mastermartini.api.exception
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.HttpMediaTypeNotSupportedException
+import org.springframework.web.HttpRequestMethodNotSupportedException
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.servlet.resource.NoResourceFoundException
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -40,6 +44,26 @@ class ManejadorErrores {
 
     @ExceptionHandler(DatoInvalidoException::class)
     fun datoInvalido(ex: DatoInvalidoException) = respuesta(HttpStatus.BAD_REQUEST, ex.message)
+
+    // 404: la dirección no existe (ej: /api/v1/nada)
+    @ExceptionHandler(NoResourceFoundException::class)
+    fun rutaNoExiste(ex: NoResourceFoundException) =
+        respuesta(HttpStatus.NOT_FOUND, "No existe la dirección /${ex.resourcePath}")
+
+    // 405: la dirección existe pero no con ese método (ej: PATCH en vez de PUT)
+    @ExceptionHandler(HttpRequestMethodNotSupportedException::class)
+    fun metodoNoPermitido(ex: HttpRequestMethodNotSupportedException) =
+        respuesta(HttpStatus.METHOD_NOT_ALLOWED, "No se puede usar ${ex.method} en esta dirección")
+
+    // 400: un dato de la dirección o del encabezado no es del tipo correcto (ej: /usuarios/abc)
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun tipoEquivocado(ex: MethodArgumentTypeMismatchException) =
+        respuesta(HttpStatus.BAD_REQUEST, "El valor '${ex.value}' no es válido para ${ex.name}")
+
+    // 415: el cuerpo no viene como JSON
+    @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
+    fun formatoNoSoportado(ex: HttpMediaTypeNotSupportedException) =
+        respuesta(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "El cuerpo de la petición tiene que ser JSON")
 
     // 500: cualquier otro error. No se manda el detalle a la app, queda en el log
     @ExceptionHandler(Exception::class)

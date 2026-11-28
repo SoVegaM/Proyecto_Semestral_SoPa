@@ -12,7 +12,9 @@ import cl.mastermartini.api.repository.UsuarioRepository
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
 
 @Service
 @Transactional
@@ -41,14 +43,22 @@ class InscripcionService(
         return inscripcionRepository.findByEvento_IdOrderByFechaAsc(eventoId).map { it.aDTO() }
     }
 
+    // Si varias personas se inscriben al mismo tiempo, se atienden de a una:
+    // 1. Lo primero es bloquear el evento, así las demás esperan su turno.
+    // 2. READ_COMMITTED hace que cada consulta vea lo último guardado. Si no, MySQL usa una
+    //    "foto" de la base tomada al principio y todas cuentan 0 inscritos (10 entraban a 1 cupo)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun inscribir(dto: InscripcionRequestDTO): InscripcionResponseDTO {
+        val evento = eventoRepository.buscarYBloquear(dto.eventoId)
+            ?: throw NoEncontradoException("No existe el evento ${dto.eventoId}")
         // El @NotNull del DTO ya revisó que venga
         val usuarioId = requireNotNull(dto.usuarioId)
         val usuario = usuarioRepository.findByIdOrNull(usuarioId)
             ?: throw NoEncontradoException("No existe el usuario $usuarioId")
-        val evento = eventoRepository.findByIdOrNull(dto.eventoId)
-            ?: throw NoEncontradoException("No existe el evento ${dto.eventoId}")
 
+        if (evento.fecha.isBefore(LocalDate.now())) {
+            throw ConflictoException("Este evento ya pasó, no se puede inscribir")
+        }
         if (inscripcionRepository.existsByUsuario_IdAndEvento_Id(usuarioId, evento.id)) {
             throw ConflictoException("Ya estás inscrito en este evento")
         }
