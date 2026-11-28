@@ -1,6 +1,7 @@
 package cl.mastermartini.api.exception
 
 import org.slf4j.LoggerFactory
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.HttpMediaTypeNotSupportedException
@@ -64,6 +65,14 @@ class ManejadorErrores {
     @ExceptionHandler(HttpMediaTypeNotSupportedException::class)
     fun formatoNoSoportado(ex: HttpMediaTypeNotSupportedException) =
         respuesta(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "El cuerpo de la petición tiene que ser JSON")
+
+    // 409: dos pedidos al mismo tiempo chocaron en MySQL (ej: doble toque en Guardar,
+    // o dos admins creando un video a la vez y los dos quieren el id v31)
+    @ExceptionHandler(DataIntegrityViolationException::class)
+    fun choque(ex: DataIntegrityViolationException): ResponseEntity<Map<String, Any>> {
+        log.warn("Choque de datos en MySQL: {}", ex.mostSpecificCause.message)
+        return respuesta(HttpStatus.CONFLICT, "Otro cambio se hizo al mismo tiempo. Actualiza e intenta de nuevo")
+    }
 
     // 500: cualquier otro error. No se manda el detalle a la app, queda en el log
     @ExceptionHandler(Exception::class)

@@ -62,8 +62,8 @@ class FormularioEventoViewModel(
     fun onTituloChange(nuevo: String) = cambiar("titulo") { it.copy(titulo = nuevo) }
     fun onDetalleChange(nuevo: String) = cambiar("detalle") { it.copy(detalle = nuevo) }
     fun onFechaChange(nueva: String) = cambiar("fecha") { it.copy(fecha = nueva) }
-    // Solo se dejan escribir números
-    fun onCuposChange(nuevo: String) = cambiar("cupos") { it.copy(cupos = nuevo.filter(Char::isDigit).take(4)) }
+    // Solo se dejan escribir números. No se corta el largo: si se pasa, se muestra el error
+    fun onCuposChange(nuevo: String) = cambiar("cupos") { it.copy(cupos = nuevo.filter(Char::isDigit)) }
 
     fun guardar() {
         if (_cargando.value) return
@@ -124,7 +124,9 @@ class FormularioEventoViewModel(
         val cupos = datos.cupos.toIntOrNull()
         when {
             datos.cupos.isBlank() -> put("cupos", "Ingresa los cupos")
-            cupos == null || cupos < 1 -> put("cupos", "Debe tener al menos 1 cupo")
+            // null aquí es un número tan largo que no cabe en un Int
+            cupos == null || cupos > 9999 -> put("cupos", "Máximo 9999 cupos")
+            cupos < 1 -> put("cupos", "Debe tener al menos 1 cupo")
             cupos < datos.inscritos -> put("cupos", "Ya hay ${datos.inscritos} inscritos, los cupos no pueden ser menos")
         }
     }

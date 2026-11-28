@@ -7,19 +7,26 @@ import cl.mastermartini.api.dto.RolRequestDTO
 import cl.mastermartini.api.dto.UsuarioResponseDTO
 import cl.mastermartini.api.dto.aDTO
 import cl.mastermartini.api.exception.ConflictoException
+import cl.mastermartini.api.exception.DatoInvalidoException
 import cl.mastermartini.api.exception.NoAutorizadoException
 import cl.mastermartini.api.exception.NoEncontradoException
+import cl.mastermartini.api.model.GrupoOpcion
 import cl.mastermartini.api.model.Rol
 import cl.mastermartini.api.model.Usuario
+import cl.mastermartini.api.repository.OpcionNegocioRepository
 import cl.mastermartini.api.repository.UsuarioRepository
 import org.slf4j.LoggerFactory
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 
 @Service
 @Transactional
-class UsuarioService(private val usuarioRepository: UsuarioRepository) {
+class UsuarioService(
+    private val usuarioRepository: UsuarioRepository,
+    private val opcionNegocioRepository: OpcionNegocioRepository
+) {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -54,6 +61,7 @@ class UsuarioService(private val usuarioRepository: UsuarioRepository) {
 
     fun actualizarPerfil(id: Long, dto: PerfilRequestDTO): UsuarioResponseDTO {
         val usuario = obtener(id)
+        revisarOpciones(dto)
         usuario.nombre = dto.nombre.trim()
         usuario.tipoNegocio = dto.tipoNegocio?.trim()?.takeIf { it.isNotEmpty() }
         usuario.tamanoNegocio = dto.tamanoNegocio?.trim()?.takeIf { it.isNotEmpty() }
@@ -64,11 +72,35 @@ class UsuarioService(private val usuarioRepository: UsuarioRepository) {
         return usuarioRepository.save(usuario).aDTO()
     }
 
+    // Tipo, tamaño e intereses tienen que ser de las opciones de la tabla opcion_negocio,
+    // las mismas que muestra la app. Así no se guarda "Nave espacial" ni algo más largo que la columna
+    private fun revisarOpciones(dto: PerfilRequestDTO) {
+        val porGrupo = opcionNegocioRepository.findAllByOrderByOrdenAsc().groupBy({ it.grupo }, { it.valor })
+        val tipo = dto.tipoNegocio?.trim()?.takeIf { it.isNotEmpty() }
+        if (tipo != null && tipo !in porGrupo[GrupoOpcion.TIPO].orEmpty()) {
+            throw DatoInvalidoException("El tipo de negocio '$tipo' no es una opción válida")
+        }
+        val tamano = dto.tamanoNegocio?.trim()?.takeIf { it.isNotEmpty() }
+        if (tamano != null && tamano !in porGrupo[GrupoOpcion.TAMANO].orEmpty()) {
+            throw DatoInvalidoException("El tamaño '$tamano' no es una opción válida")
+        }
+        val intereses = dto.intereses.map { it.trim() }.filter { it.isNotEmpty() }
+        if (intereses.isEmpty()) {
+            throw DatoInvalidoException("Elige al menos un interés")
+        }
+        val noValidos = intereses.filter { it !in porGrupo[GrupoOpcion.INTERES].orEmpty() }
+        if (noValidos.isNotEmpty()) {
+            throw DatoInvalidoException("Estos intereses no son opciones válidas: ${noValidos.joinToString()}")
+        }
+    }
+
     // Lo que sigue es para la pantalla de Administración
 
     @Transactional(readOnly = true)
     fun listar(): List<UsuarioResponseDTO> = usuarioRepository.findAllByOrderByIdAsc().map { it.aDTO() }
 
+    // READ_COMMITTED: igual que en las inscripciones, para que el conteo de admins sea el real
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun cambiarRol(id: Long, dto: RolRequestDTO): UsuarioResponseDTO {
         val usuario = obtener(id)
         val nuevoRol = requireNotNull(dto.rol)
@@ -81,6 +113,7 @@ class UsuarioService(private val usuarioRepository: UsuarioRepository) {
     }
 
     // Sus inscripciones e intereses se borran solos (ON DELETE CASCADE en MySQL)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     fun eliminar(id: Long) {
         val usuario = obtener(id)
         if (usuario.rol == Rol.ADMIN) {
@@ -91,8 +124,9 @@ class UsuarioService(private val usuarioRepository: UsuarioRepository) {
     }
 
     // Si no, la app se queda sin nadie que pueda administrarla
+    // Bloquea a todos los admins: si otro admin hace lo mismo al mismo tiempo, espera su turno
     private fun revisarQueNoSeaElUltimoAdmin() {
-        if (usuarioRepository.countByRol(Rol.ADMIN) <= 1) {
+        if (usuarioRepository.bloquearPorRol(Rol.ADMIN).size <= 1) {
             throw ConflictoException("Tiene que quedar al menos un administrador")
         }
     }
