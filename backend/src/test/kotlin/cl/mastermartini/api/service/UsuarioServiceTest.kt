@@ -131,4 +131,13 @@ class UsuarioServiceTest : StringSpec({
         verify(exactly = 1) { repo.bloquearPorRol(Rol.ADMIN) }
         verify(exactly = 0) { repo.save(any()) }
     }
+
+    "registrar un nombre de 2 letras rodeado de espacios lanza DatoInvalidoException" {
+        val repo = mockk<UsuarioRepository>()
+
+        shouldThrow<DatoInvalidoException> {
+            UsuarioService(repo, mockk()).registrar(RegistroRequestDTO(nombre = "   ab   ", correo = "ab@correo.cl", clave = "123456"))
+        }
+        verify(exactly = 0) { repo.save(any()) }
+    }
 })

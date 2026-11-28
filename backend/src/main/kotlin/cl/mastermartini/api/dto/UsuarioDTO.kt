@@ -2,9 +2,9 @@ package cl.mastermartini.api.dto
 
 import cl.mastermartini.api.model.Rol
 import cl.mastermartini.api.model.Usuario
-import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 
@@ -15,8 +15,11 @@ data class RegistroRequestDTO(
     @field:Size(min = 3, max = 80, message = "El nombre debe tener entre 3 y 80 caracteres")
     val nombre: String = "",
 
+    // Se aceptan espacios alrededor porque el servicio los quita (igual que en el ingreso).
+    // Máximo 120, como la columna de MySQL
     @field:NotBlank(message = "Ingresa tu correo")
-    @field:Email(message = "Correo no válido")
+    @field:Pattern(regexp = "^\\s*[^\\s@]+@[^\\s@]+\\.[^\\s@]+\\s*$", message = "Correo no válido")
+    @field:Size(max = 120, message = "Máximo 120 caracteres")
     val correo: String = "",
 
     @field:NotBlank(message = "Ingresa tu contraseña")

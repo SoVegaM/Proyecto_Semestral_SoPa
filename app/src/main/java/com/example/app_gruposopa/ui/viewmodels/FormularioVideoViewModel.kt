@@ -155,6 +155,8 @@ class FormularioVideoViewModel(
             datos.duracion.isBlank() -> put("duracion", "Ingresa la duración")
             !Regex("^\\d{1,2}:[0-5]\\d$").matches(datos.duracion.trim()) ->
                 put("duracion", "La duración va como m:ss, ej: 1:16")
+            datos.duracion.trim().split(":").all { it.toInt() == 0 } ->
+                put("duracion", "La duración no puede ser 0:00")
         }
     }
 }

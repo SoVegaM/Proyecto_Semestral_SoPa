@@ -7,6 +7,7 @@ import cl.mastermartini.api.exception.DatoInvalidoException
 import cl.mastermartini.api.exception.NoEncontradoException
 import cl.mastermartini.api.model.Curso
 import cl.mastermartini.api.model.CursoVideo
+import cl.mastermartini.api.repository.CategoriaRepository
 import cl.mastermartini.api.repository.CursoRepository
 import cl.mastermartini.api.repository.VideoRepository
 import org.slf4j.LoggerFactory
@@ -18,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional
 @Transactional(readOnly = true)
 class CursoService(
     private val cursoRepository: CursoRepository,
-    private val videoRepository: VideoRepository
+    private val videoRepository: VideoRepository,
+    private val categoriaRepository: CategoriaRepository
 ) {
 
     private val log = LoggerFactory.getLogger(javaClass)
@@ -64,6 +66,9 @@ class CursoService(
         cursoRepository.findByIdOrNull(id) ?: throw NoEncontradoException("No existe el curso $id")
 
     private fun copiarDatos(dto: CursoRequestDTO, curso: Curso) {
+        if (!categoriaRepository.existsByNombre(dto.categoria.trim())) {
+            throw DatoInvalidoException("La categoría '${dto.categoria.trim()}' no existe")
+        }
         curso.titulo = dto.titulo.trim()
         curso.categoria = dto.categoria.trim()
         curso.descripcion = dto.descripcion.trim()

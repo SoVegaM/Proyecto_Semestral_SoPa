@@ -7,4 +7,5 @@ import org.springframework.stereotype.Repository
 @Repository
 interface CategoriaRepository : JpaRepository<Categoria, Int> {
     fun findAllByOrderByOrdenAsc(): List<Categoria>
+    fun existsByNombre(nombre: String): Boolean
 }

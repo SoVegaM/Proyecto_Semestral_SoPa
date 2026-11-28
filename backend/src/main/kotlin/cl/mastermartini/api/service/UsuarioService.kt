@@ -31,6 +31,7 @@ class UsuarioService(
     private val log = LoggerFactory.getLogger(javaClass)
 
     fun registrar(dto: RegistroRequestDTO): UsuarioResponseDTO {
+        revisarNombre(dto.nombre)
         val correo = normalizarCorreo(dto.correo)
         if (usuarioRepository.existsByCorreo(correo)) {
             log.warn("Registro rechazado, el correo {} ya existe", correo)
@@ -61,6 +62,7 @@ class UsuarioService(
 
     fun actualizarPerfil(id: Long, dto: PerfilRequestDTO): UsuarioResponseDTO {
         val usuario = obtener(id)
+        revisarNombre(dto.nombre)
         revisarOpciones(dto)
         usuario.nombre = dto.nombre.trim()
         usuario.tipoNegocio = dto.tipoNegocio?.trim()?.takeIf { it.isNotEmpty() }
@@ -70,6 +72,11 @@ class UsuarioService(
         usuario.intereses.addAll(dto.intereses.map { it.trim() }.filter { it.isNotEmpty() })
         log.info("Perfil del usuario {} actualizado", id)
         return usuarioRepository.save(usuario).aDTO()
+    }
+
+    // El DTO cuenta los espacios: "   ab   " pasaba como 8 letras y se guardaba "ab"
+    private fun revisarNombre(nombre: String) {
+        if (nombre.trim().length < 3) throw DatoInvalidoException("El nombre debe tener entre 3 y 80 caracteres")
     }
 
     // Tipo, tamaño e intereses tienen que ser de las opciones de la tabla opcion_negocio,
