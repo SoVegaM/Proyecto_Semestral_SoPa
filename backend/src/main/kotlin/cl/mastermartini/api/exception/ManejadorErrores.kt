@@ -35,6 +35,9 @@ class ManejadorErrores {
     @ExceptionHandler(NoAutorizadoException::class)
     fun noAutorizado(ex: NoAutorizadoException) = respuesta(HttpStatus.UNAUTHORIZED, ex.message)
 
+    @ExceptionHandler(SinPermisoException::class)
+    fun sinPermiso(ex: SinPermisoException) = respuesta(HttpStatus.FORBIDDEN, ex.message)
+
     @ExceptionHandler(DatoInvalidoException::class)
     fun datoInvalido(ex: DatoInvalidoException) = respuesta(HttpStatus.BAD_REQUEST, ex.message)
 

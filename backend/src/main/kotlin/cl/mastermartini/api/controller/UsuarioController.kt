@@ -12,6 +12,9 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.Parameter
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.tags.Tag
+import cl.mastermartini.api.service.DESCRIPCION_ADMIN
+import cl.mastermartini.api.service.ENCABEZADO_USUARIO
+import cl.mastermartini.api.service.PermisoService
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 
@@ -29,7 +33,8 @@ import org.springframework.web.bind.annotation.RestController
 @Tag(name = "Usuarios", description = "Registro, ingreso y perfil")
 class UsuarioController(
     private val usuarioService: UsuarioService,
-    private val inscripcionService: InscripcionService
+    private val inscripcionService: InscripcionService,
+    private val permisoService: PermisoService
 ) {
 
     @PostMapping
@@ -65,29 +70,48 @@ class UsuarioController(
         @Valid @RequestBody dto: PerfilRequestDTO
     ): ResponseEntity<UsuarioResponseDTO> = ResponseEntity.ok(usuarioService.actualizarPerfil(id, dto))
 
-    // Desde aquí son para el admin. Pendiente: revisar en el servidor que quien llama sea admin
+    // Desde aquí son para el admin: cada uno revisa primero que la cuenta del encabezado X-Usuario-Id sea ADMIN
 
     @GetMapping
     @Operation(summary = "Listar usuarios (admin)")
     @ApiResponse(responseCode = "200", description = "Listado de usuarios")
-    fun listar(): ResponseEntity<List<UsuarioResponseDTO>> = ResponseEntity.ok(usuarioService.listar())
+    @ApiResponse(responseCode = "401", description = "No se mandó la cuenta o no existe")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    fun listar(
+        @Parameter(description = DESCRIPCION_ADMIN) @RequestHeader(ENCABEZADO_USUARIO, required = false) adminId: Long?
+    ): ResponseEntity<List<UsuarioResponseDTO>> {
+        permisoService.revisarAdmin(adminId)
+        return ResponseEntity.ok(usuarioService.listar())
+    }
 
     @PutMapping("/{id}/rol")
     @Operation(summary = "Cambiar rol (admin)", description = "CLIENTE o ADMIN")
     @ApiResponse(responseCode = "200", description = "Rol cambiado")
     @ApiResponse(responseCode = "404", description = "El usuario no existe")
     @ApiResponse(responseCode = "409", description = "Es el último administrador")
+    @ApiResponse(responseCode = "401", description = "No se mandó la cuenta o no existe")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
     fun cambiarRol(
+        @Parameter(description = DESCRIPCION_ADMIN) @RequestHeader(ENCABEZADO_USUARIO, required = false) adminId: Long?,
         @Parameter(description = "Id del usuario") @PathVariable id: Long,
         @Valid @RequestBody dto: RolRequestDTO
-    ): ResponseEntity<UsuarioResponseDTO> = ResponseEntity.ok(usuarioService.cambiarRol(id, dto))
+    ): ResponseEntity<UsuarioResponseDTO> {
+        permisoService.revisarAdmin(adminId)
+        return ResponseEntity.ok(usuarioService.cambiarRol(id, dto))
+    }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Borrar usuario (admin)", description = "También borra sus inscripciones")
     @ApiResponse(responseCode = "204", description = "Usuario borrado")
     @ApiResponse(responseCode = "404", description = "El usuario no existe")
     @ApiResponse(responseCode = "409", description = "Es el último administrador")
-    fun eliminar(@Parameter(description = "Id del usuario") @PathVariable id: Long): ResponseEntity<Void> {
+    @ApiResponse(responseCode = "401", description = "No se mandó la cuenta o no existe")
+    @ApiResponse(responseCode = "403", description = "La cuenta no es ADMIN")
+    fun eliminar(
+        @Parameter(description = DESCRIPCION_ADMIN) @RequestHeader(ENCABEZADO_USUARIO, required = false) adminId: Long?,
+        @Parameter(description = "Id del usuario") @PathVariable id: Long
+    ): ResponseEntity<Void> {
+        permisoService.revisarAdmin(adminId)
         usuarioService.eliminar(id)
         return ResponseEntity.noContent().build()
     }
