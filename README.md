@@ -1,6 +1,6 @@
 # Master Martini - Centro Técnico Gastronómico
 
-App Android con recetas, videos y cursos para panaderías, pastelerías, heladerías y restaurantes.
+App Android con recetas, videos, cursos y eventos para panaderías, pastelerías, heladerías y restaurantes. Todo lo que muestra la app viene de una API REST propia hecha con Spring Boot y MySQL.
 
 ## Integrantes
 
@@ -9,82 +9,169 @@ App Android con recetas, videos y cursos para panaderías, pastelerías, helader
 
 ## Funcionalidades
 
-- Ingreso y registro con validación de formularios
+- Ingreso y registro con validación de formularios (en el celular y en el servidor)
 - Perfil de negocio y perfil de usuario con foto desde la galería
-- Inicio con buscador y filtros, adaptado a celular, tablet y pantalla girada
+- Inicio con buscador y filtros por categoría, adaptado a celular, tablet y pantalla girada
 - Detalle de video con reproductor de YouTube
-- Mis guardados con filtros y notas personales
-- Cursos con módulos y progreso
-- Eventos con inscripción y contacto por WhatsApp
+- Mis guardados con filtros y notas personales, guardados en la cuenta
+- Cursos con módulos y progreso según los videos vistos
+- Eventos con inscripción, cupos y contacto por WhatsApp
 - Recordatorio de videos con notificaciones
 - Accesibilidad: tamaño de texto, alto contraste y negrita
+- Administración (solo cuentas ADMIN): agregar, editar y borrar videos, cursos y eventos, ver inscritos y cambiar el rol de las cuentas
 
 ## Tecnologías
+
+**App Android**
 
 - Kotlin y Jetpack Compose (Material 3)
 - Arquitectura MVVM con StateFlow
 - Navigation Compose
-- Room y DataStore para guardar datos en el celular
+- Retrofit y Gson para consumir la API
+- DataStore para la sesión y los ajustes de accesibilidad
 - Coil para las imágenes
+
+**API (carpeta `backend/`)**
+
+- Spring Boot 3.5 con Kotlin
+- Spring Data JPA y MySQL (Laragon)
+- Flyway para crear las tablas y los datos iniciales
+- Bean Validation para revisar los datos que llegan
+- Swagger (springdoc) para documentar y probar los endpoints
+- Kotest y MockK para las pruebas unitarias
+
+## Arquitectura
+
+```text
+App Android                                   API Spring Boot                     Base de datos
+Pantalla → ViewModel → Repository → Retrofit  →  Controller → Service → Repository  →  MySQL
+```
+
+- **Pantalla (Compose):** muestra el estado y avisa lo que hace el usuario.
+- **ViewModel:** guarda el estado de la pantalla, valida los formularios y llama al repositorio.
+- **Repository:** pide los datos a la API con Retrofit (`ApiService`).
+- **Controller:** recibe la petición HTTP y valida los datos.
+- **Service:** aplica las reglas (ej: no inscribirse dos veces, cupos, que quede al menos un admin).
+- **Repository JPA:** lee y guarda en MySQL.
+
+Si la API responde con un error, la app muestra su mensaje (ej: "Ya existe una cuenta con ese correo"). Si el servidor no responde, muestra un aviso con el botón Reintentar.
+
+En el celular solo se guarda con DataStore la sesión (id, nombre, correo y rol), la foto de perfil y los ajustes de accesibilidad.
 
 ## Estructura del proyecto
 
-El código está en `app/src/main/java/com/example/app_gruposopa/`:
+**App:** `app/src/main/java/com/example/app_gruposopa/`
 
 ```text
 app_gruposopa/
 ├── data/
-│   ├── local/db/        # Room (tablas y consultas) y DataStore (ajustes y perfil)
-│   └── repository/      # Videos, cursos, guardados y vistos
+│   ├── local/db/        # DataStore: sesión, foto y accesibilidad
+│   ├── remote/          # Retrofit: ApiService, RetrofitInstance, DTO y errores de la API
+│   └── repository/      # Contenidos, eventos, usuarios y administración
 ├── domain/
-│   ├── model/           # Modelos de datos: videos y cursos
-│   └── usecase/         # Reglas de negocio: filtro de contenidos
+│   ├── model/           # Modelos de la app y estado de carga
+│   └── usecase/         # Filtro de contenidos
 ├── navigation/          # Rutas, pantallas y eventos de navegación
 ├── notificaciones/      # Recordatorios de videos
 ├── ui/
-│   ├── components/      # Partes reutilizables: barra inferior, menú lateral
+│   ├── components/      # Barra inferior, menú lateral, íconos de validación, carga y error
 │   ├── layouts/         # Diseños de Inicio según el tamaño de pantalla
 │   ├── screens/         # Pantallas de la app
 │   ├── theme/           # Colores, tipografía y tema
 │   ├── utils/           # Cálculo del tamaño de pantalla
 │   └── viewmodels/      # Estado y validación de cada pantalla
 ├── MainActivity.kt      # Punto de entrada de la interfaz
-└── MasterMartiniApp.kt  # Inicia la base de datos y las notificaciones
+└── MasterMartiniApp.kt  # Carga el catálogo e inicia las notificaciones
 ```
+
+**API:** `backend/src/main/kotlin/cl/mastermartini/api/`
+
+```text
+api/
+├── config/          # Swagger
+├── controller/      # Endpoints REST
+├── dto/             # Datos que entran y salen, con sus validaciones
+├── exception/       # Errores y respuestas de error en JSON
+├── model/           # Entidades (tablas)
+├── repository/      # Consultas a MySQL
+└── service/         # Reglas de negocio
+```
+
+Las tablas y los datos iniciales están en `backend/src/main/resources/db/migration/` (V1 a V4).
+
+## Endpoints principales
+
+Todos parten con `/api/v1`. La lista completa, con ejemplos, está en Swagger.
+
+| Recurso | Endpoints |
+|---|---|
+| Videos | `GET /videos`, `GET /videos/{id}`, `POST /videos`, `PUT /videos/{id}`, `DELETE /videos/{id}` |
+| Cursos | `GET /cursos`, `GET /cursos/{id}`, `POST /cursos`, `PUT /cursos/{id}`, `DELETE /cursos/{id}` |
+| Eventos | `GET /eventos`, `GET /eventos/{id}`, `POST /eventos`, `PUT /eventos/{id}`, `DELETE /eventos/{id}`, `GET /eventos/{id}/inscripciones` |
+| Usuarios | `POST /usuarios`, `POST /usuarios/login`, `GET /usuarios`, `GET /usuarios/{id}`, `PUT /usuarios/{id}`, `PUT /usuarios/{id}/rol`, `DELETE /usuarios/{id}` |
+| Inscripciones | `POST /inscripciones`, `DELETE /inscripciones/{id}`, `GET /usuarios/{id}/inscripciones` |
+| Guardados y vistos | `GET/POST /usuarios/{id}/guardados`, `PUT/DELETE /usuarios/{id}/guardados/{videoId}`, `GET/POST /usuarios/{id}/vistos` |
+| Listas | `GET /categorias`, `GET /opciones-negocio` |
 
 ## Flujo de la app
 
 ```text
-Bienvenida → Ingreso o registro → Perfil de negocio → Inicio
+Bienvenida → Ingreso o registro → Perfil de negocio (solo cuentas nuevas) → Inicio
 ```
 
 Desde Inicio se llega a:
 
 - **Barra inferior:** Inicio, Cursos, Eventos y Perfil
-- **Un video:** Detalle, donde se puede guardar o pedir un recordatorio
-- **Menú lateral:** Mis guardados, Accesibilidad, asesoría y Sobre Master Martini
-
-## Flujo de los datos
-
-```text
-Pantalla → ViewModel → ContenidosRepository → Room
-Pantalla → ViewModel → PreferencesManager → DataStore
-```
-
-La pantalla avisa lo que hace el usuario y el ViewModel actualiza el estado. Compose redibuja la pantalla cuando cambia ese estado.
+- **Un video:** Detalle, donde se puede guardar, escribir una nota o pedir un recordatorio
+- **Menú lateral:** Mis guardados, Seguir viendo, Accesibilidad, asesoría, Sobre Master Martini y, si la cuenta es ADMIN, Administración
 
 ## Cómo ejecutar
 
-Requisitos: Android Studio, JDK 21 y un emulador o celular con Android 7.0 o superior. Se necesita internet para los videos y las miniaturas.
+Requisitos: Android Studio, JDK 21, Laragon (MySQL) y un emulador o celular con Android 7.0 o superior. Se necesita internet para los videos y las miniaturas.
+
+### 1. Base de datos
+
+Abrir Laragon y presionar **Start All**. La API usa el usuario `root` sin clave. La base `master_martini` se crea sola la primera vez que parte la API, con todas sus tablas y datos.
+
+### 2. API
+
+Desde la carpeta `backend/`:
+
+```bash
+./gradlew bootRun
+```
+
+En Windows con PowerShell es `.\gradlew bootRun`. También se puede abrir `backend/` en IntelliJ y ejecutar `MasterMartiniApiApplication`.
+
+La API queda en `http://localhost:8080`. Swagger está en `http://localhost:8080/swagger-ui.html`.
+
+### 3. App
 
 1. Clonar el repositorio:
-   
+
    ```bash
    git clone https://github.com/SoVegaM/Proyecto_Semestral_SoPa.git
    ```
 
-2. Abrir la carpeta en Android Studio y esperar a que termine la sincronización de Gradle.
-
+2. Abrir la carpeta del proyecto en Android Studio y esperar a que termine la sincronización de Gradle.
 3. Si Gradle falla por la versión de Java, elegir JDK 21 en **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**.
+4. Elegir el emulador y presionar **Run**.
 
-4. Elegir el emulador o celular y presionar **Run**.
+La app busca la API en `http://10.0.2.2:8080/`, que en el emulador es el `localhost` del computador. Para usar un celular físico, cambiar `API_URL` en `app/build.gradle.kts` por la IP del computador en la red (ej: `http://192.168.1.10:8080/`).
+
+### Cuenta de administrador
+
+La base parte con una cuenta ADMIN de prueba:
+
+- Correo: `admin@ejemplo.cl`
+- Contraseña: `admin123`
+
+Las cuentas que se crean desde la app son CLIENTE. Un admin puede cambiarlas a ADMIN desde Administración > Usuarios.
+
+## Pruebas
+
+Las pruebas de la API usan Kotest y MockK. Desde `backend/`:
+
+```bash
+./gradlew test
+```
