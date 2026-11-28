@@ -294,12 +294,12 @@ private fun TarjetaCurso(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "$totales módulos",
+                    text = if (totales == 1) "1 módulo" else "$totales módulos",
                     style = MaterialTheme.typography.bodyMedium,
                     color = NegroLetra.suave(0.65f)
                 )
                 Text(
-                    text = "$completados de $totales completados",
+                    text = if (totales == 1) "$completados de 1 completado" else "$completados de $totales completados",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Medium,
                     color = NegroLetra.suave(0.7f)

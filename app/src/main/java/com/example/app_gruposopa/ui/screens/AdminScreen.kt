@@ -311,7 +311,8 @@ private fun TarjetaVideo(video: VideoDTO, onEditar: () -> Unit, onBorrar: () -> 
 private fun TarjetaCurso(curso: CursoDTO, onEditar: () -> Unit, onBorrar: () -> Unit) {
     TarjetaAdmin(nombre = curso.titulo, onEditar = onEditar, onBorrar = onBorrar) {
         TituloTarjeta(curso.titulo)
-        DetalleTarjeta("${curso.categoria}. ${curso.videoIds.size} videos")
+        val cantidad = curso.videoIds.size
+        DetalleTarjeta("${curso.categoria}. " + if (cantidad == 1) "1 video" else "$cantidad videos")
     }
 }
 

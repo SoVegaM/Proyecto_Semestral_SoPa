@@ -3,6 +3,7 @@ package cl.mastermartini.api.service
 import cl.mastermartini.api.dto.VideoRequestDTO
 import cl.mastermartini.api.dto.VideoResponseDTO
 import cl.mastermartini.api.dto.aDTO
+import cl.mastermartini.api.exception.ConflictoException
 import cl.mastermartini.api.exception.DatoInvalidoException
 import cl.mastermartini.api.exception.NoEncontradoException
 import cl.mastermartini.api.model.Video
@@ -58,7 +59,13 @@ class VideoService(
     @Transactional
     fun eliminar(id: String) {
         val video = obtener(id)
-        val cursos = cursoVideoRepository.findByVideo_Id(id).mapNotNull { it.curso?.id }.distinct()
+        val cursosDelVideo = cursoVideoRepository.findByVideo_Id(id).mapNotNull { it.curso }.distinctBy { it.id }
+        // Un curso necesita al menos un video (igual que al crearlo). Si este es el único, no se borra
+        val cursoQueQuedaVacio = cursosDelVideo.firstOrNull { cursoVideoRepository.countByCurso_Id(it.id) <= 1 }
+        if (cursoQueQuedaVacio != null) {
+            throw ConflictoException("Es el único video del curso '${cursoQueQuedaVacio.titulo}'. Edita o borra el curso primero")
+        }
+        val cursos = cursosDelVideo.map { it.id }
         cursoVideoRepository.deleteByVideo_Id(id)
         cursos.forEach { cursoId ->
             cursoVideoRepository.findByCurso_IdOrderByOrdenAsc(cursoId)

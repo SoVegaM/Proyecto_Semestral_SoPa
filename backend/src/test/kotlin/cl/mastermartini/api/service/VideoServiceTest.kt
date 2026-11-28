@@ -1,11 +1,15 @@
 package cl.mastermartini.api.service
 
 import cl.mastermartini.api.dto.VideoRequestDTO
+import cl.mastermartini.api.exception.ConflictoException
 import cl.mastermartini.api.exception.DatoInvalidoException
 import cl.mastermartini.api.exception.NoEncontradoException
+import cl.mastermartini.api.model.Curso
+import cl.mastermartini.api.model.CursoVideo
 import cl.mastermartini.api.model.TipoContenido
 import cl.mastermartini.api.model.Video
 import cl.mastermartini.api.repository.CategoriaRepository
+import cl.mastermartini.api.repository.CursoVideoRepository
 import cl.mastermartini.api.repository.VideoRepository
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
@@ -95,5 +99,34 @@ class VideoServiceTest : StringSpec({
         VideoService(repo, mockk(), mockk()).listar(null, "%")
 
         verify(exactly = 1) { repo.buscar(null, "!%") }
+    }
+
+    "no se puede borrar el único video de un curso, el curso quedaría vacío" {
+        val repo = mockk<VideoRepository>()
+        val cursoVideos = mockk<CursoVideoRepository>()
+        val curso = Curso(id = "c7", titulo = "Heladería artesanal")
+        every { repo.findById("v01") } returns Optional.of(videoPrueba)
+        every { cursoVideos.findByVideo_Id("v01") } returns listOf(CursoVideo(curso = curso, video = videoPrueba, orden = 1))
+        every { cursoVideos.countByCurso_Id("c7") } returns 1
+
+        val error = shouldThrow<ConflictoException> { VideoService(repo, cursoVideos, mockk()).eliminar("v01") }
+        error.message shouldBe "Es el único video del curso 'Heladería artesanal'. Edita o borra el curso primero"
+        verify(exactly = 0) { cursoVideos.deleteByVideo_Id(any()) }
+        verify(exactly = 0) { repo.delete(any()) }
+    }
+
+    "un video que está en un curso con más videos sí se puede borrar" {
+        val repo = mockk<VideoRepository>(relaxed = true)
+        val cursoVideos = mockk<CursoVideoRepository>(relaxed = true)
+        val curso = Curso(id = "c1", titulo = "Pastelería y cremas")
+        every { repo.findById("v01") } returns Optional.of(videoPrueba)
+        every { cursoVideos.findByVideo_Id("v01") } returns listOf(CursoVideo(curso = curso, video = videoPrueba, orden = 1))
+        every { cursoVideos.countByCurso_Id("c1") } returns 5
+        every { cursoVideos.findByCurso_IdOrderByOrdenAsc("c1") } returns emptyList()
+
+        VideoService(repo, cursoVideos, mockk()).eliminar("v01")
+
+        verify(exactly = 1) { cursoVideos.deleteByVideo_Id("v01") }
+        verify(exactly = 1) { repo.delete(videoPrueba) }
     }
 })
