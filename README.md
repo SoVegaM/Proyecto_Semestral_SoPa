@@ -170,6 +170,14 @@ Las cuentas que se crean desde la app son CLIENTE. Un admin puede cambiarlas a A
 
 Los endpoints de administración (agregar, editar y borrar videos, cursos y eventos, ver inscritos y manejar usuarios) piden el encabezado `X-Usuario-Id` con el id de una cuenta ADMIN. La app lo manda sola en cada pedido. Sin ese encabezado el servidor responde 401, y con una cuenta CLIENTE responde 403. Para probarlos en Swagger se escribe `1` (la cuenta admin) en el campo `X-Usuario-Id`.
 
+## APK firmado
+
+El APK de la versión final se genera en Android Studio con **Build > Generate Signed App Bundle or APK > APK**, usando la llave del equipo (`.jks`, alias `master-martini`) y la variante **release**. Queda en `app/release/app-release.apk`.
+
+La llave y sus contraseñas no se suben al repositorio (están en el `.gitignore`), igual que los APK generados. Para actualizar la app se usa siempre la misma llave, así el APK nuevo se instala encima del anterior.
+
+Para instalarlo en el emulador hay que desinstalar antes la versión que instala Android Studio, porque tiene otra firma (la de debug). También se puede instalar arrastrando el archivo `.apk` a la ventana del emulador.
+
 ## Pruebas
 
 Las pruebas de la API usan Kotest y MockK. Desde `backend/`:

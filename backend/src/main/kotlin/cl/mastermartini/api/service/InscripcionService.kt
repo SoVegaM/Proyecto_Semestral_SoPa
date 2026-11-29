@@ -43,10 +43,8 @@ class InscripcionService(
         return inscripcionRepository.findByEvento_IdOrderByFechaAsc(eventoId).map { it.aDTO() }
     }
 
-    // Si varias personas se inscriben al mismo tiempo, se atienden de a una:
-    // 1. Lo primero es bloquear el evento, así las demás esperan su turno.
-    // 2. READ_COMMITTED hace que cada consulta vea lo último guardado. Si no, MySQL usa una
-    //    "foto" de la base tomada al principio y todas cuentan 0 inscritos (10 entraban a 1 cupo)
+    // Si varias personas se inscriben a la vez, se atienden de a una: primero se bloquea el evento,
+    // y READ_COMMITTED hace que el conteo de inscritos vea lo último guardado y no una copia vieja
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun inscribir(dto: InscripcionRequestDTO): InscripcionResponseDTO {
         val evento = eventoRepository.buscarYBloquear(dto.eventoId)

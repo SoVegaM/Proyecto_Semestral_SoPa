@@ -66,8 +66,7 @@ class ManejadorErrores {
     fun formatoNoSoportado(ex: HttpMediaTypeNotSupportedException) =
         respuesta(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "El cuerpo de la petición tiene que ser JSON")
 
-    // 409: dos pedidos al mismo tiempo chocaron en MySQL (ej: doble toque en Guardar,
-    // o dos admins creando un video a la vez y los dos quieren el id v31)
+    // 409: dos pedidos al mismo tiempo chocaron en MySQL (ej: doble toque en Guardar)
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun choque(ex: DataIntegrityViolationException): ResponseEntity<Map<String, Any>> {
         log.warn("Choque de datos en MySQL: {}", ex.mostSpecificCause.message)

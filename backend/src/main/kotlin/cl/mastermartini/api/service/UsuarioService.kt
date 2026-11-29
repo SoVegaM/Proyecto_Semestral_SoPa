@@ -74,13 +74,12 @@ class UsuarioService(
         return usuarioRepository.save(usuario).aDTO()
     }
 
-    // El DTO cuenta los espacios: "   ab   " pasaba como 8 letras y se guardaba "ab"
+    // El largo se revisa sin contar los espacios de los lados
     private fun revisarNombre(nombre: String) {
         if (nombre.trim().length < 3) throw DatoInvalidoException("El nombre debe tener entre 3 y 80 caracteres")
     }
 
-    // Tipo, tamaño e intereses tienen que ser de las opciones de la tabla opcion_negocio,
-    // las mismas que muestra la app. Así no se guarda "Nave espacial" ni algo más largo que la columna
+    // Tipo, tamaño e intereses tienen que ser de la tabla opcion_negocio, las mismas que muestra la app
     private fun revisarOpciones(dto: PerfilRequestDTO) {
         val porGrupo = opcionNegocioRepository.findAllByOrderByOrdenAsc().groupBy({ it.grupo }, { it.valor })
         val tipo = dto.tipoNegocio?.trim()?.takeIf { it.isNotEmpty() }

@@ -34,3 +34,13 @@ replay_pid*
 build/
 */build/
 local.properties
+
+# Firma del APK: la llave y sus claves nunca se suben
+*.jks
+*.keystore
+keystore.properties
+
+# APK generados (se entregan aparte, no van en el repo)
+*.apk
+*.aab
+app/release/

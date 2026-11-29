@@ -35,9 +35,8 @@ fun extraerIdYoutube(texto: String): String? {
     val limpio = texto.trim()
     val soloId = Regex("^[A-Za-z0-9_-]{11}$")
     if (soloId.matches(limpio)) return limpio
-    // Sin importar mayúsculas: el teclado a veces cambia "youtube" por "YouTube".
-    // (?![A-Za-z0-9_-]) revisa que después del id no siga otra letra: con 12 se tomaban
-    // las primeras 11 y se guardaba otro video sin avisar
+    // Sin importar mayúsculas (el teclado a veces pone "YouTube").
+    // El (?!...) del final revisa que el id tenga justo 11 caracteres y no más
     val enLink = Regex(
         "(?:youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\\.be/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])",
         RegexOption.IGNORE_CASE

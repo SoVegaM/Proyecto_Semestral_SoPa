@@ -28,7 +28,7 @@ class VideoService(
     // Filtro vacío o con solo espacios es lo mismo que no filtrar
     fun listar(categoria: String?, texto: String?): List<VideoResponseDTO> {
         val categoriaFiltro = categoria?.trim()?.takeIf { it.isNotEmpty() }
-        // En LIKE, % y _ son comodines: buscar "%" devolvía todos los videos
+        // En LIKE, % y _ son comodines: se marcan con ! para buscarlos como letras
         val textoFiltro = texto?.trim()?.takeIf { it.isNotEmpty() }
             ?.replace("!", "!!")?.replace("%", "!%")?.replace("_", "!_")
         log.info("Listando videos (categoria={}, texto={})", categoriaFiltro, textoFiltro)
@@ -54,8 +54,7 @@ class VideoService(
         return videoRepository.save(video).aDTO()
     }
 
-    // Primero se saca de los cursos, si no MySQL no deja borrarlo.
-    // Después se vuelven a numerar los videos de esos cursos: si se borraba el 2 de 3, quedaba 1, 3
+    // Primero se saca de los cursos (si no, MySQL no deja borrarlo) y se vuelven a numerar sus videos
     @Transactional
     fun eliminar(id: String) {
         val video = obtener(id)
