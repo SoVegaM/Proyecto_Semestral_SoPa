@@ -292,7 +292,20 @@ fun FormularioEventoDialogo(
     }
 
     if (mostrarCalendario) {
-        val estadoCalendario = rememberDatePickerState(initialSelectedDateMillis = fechaAMilis(datos.fecha))
+        // Los días pasados salen apagados y no se pueden tocar.
+        // Al editar se deja la fecha que ya tenía, igual que en la validación del ViewModel
+        val hoy = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val estadoCalendario = rememberDatePickerState(
+            initialSelectedDateMillis = fechaAMilis(datos.fecha),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val fecha = milisAFecha(utcTimeMillis)
+                    return fecha >= hoy || fecha == datos.fechaOriginal
+                }
+
+                override fun isSelectableYear(year: Int): Boolean = year >= hoy.take(4).toInt()
+            }
+        )
         DatePickerDialog(
             onDismissRequest = { mostrarCalendario = false },
             confirmButton = {
@@ -440,7 +453,12 @@ private fun CampoFormulario(
         onValueChange = onCambio,
         label = { Text(etiqueta) },
         trailingIcon = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Con dos íconos (ej: error y calendario) se separan entre ellos y del borde
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = if (iconoFinal != null) Modifier.padding(end = 12.dp) else Modifier
+            ) {
                 IconoValidacion(error, valor)
                 iconoFinal?.invoke()
             }
