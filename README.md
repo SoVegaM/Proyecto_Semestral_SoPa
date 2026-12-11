@@ -2,6 +2,14 @@
 
 App Android con recetas, videos, cursos y eventos para panaderías, pastelerías, heladerías y restaurantes. Todo lo que muestra la app viene de una API REST propia hecha con Spring Boot y MySQL.
 
+Proyecto semestral de **Desarrollo de Aplicaciones Móviles (DSY1105)**, Duoc UC, 2026. Versión 1.0.
+
+## El caso
+
+Master Martini Chile comercializa insumos para alimentos y comparte videos técnicos y recetas con sus clientes. Hoy esos videos se mandan por WhatsApp o se suben a YouTube, así que se pierden entre los mensajes y cuesta enterarse de los cursos y eventos. Además, muchos clientes son emprendedores mayores de 50 años que no se manejan tanto con la tecnología.
+
+La app junta todo en un solo lugar: los clientes encuentran videos por categoría, siguen cursos, se inscriben a eventos y pueden agrandar la letra o subir el contraste. El equipo de marketing administra el contenido desde la misma app, sin tocar código.
+
 ## Integrantes
 
 - Paula Barjacoba
@@ -19,6 +27,16 @@ App Android con recetas, videos, cursos y eventos para panaderías, pastelerías
 - Recordatorio de videos con notificaciones
 - Accesibilidad: tamaño de texto, alto contraste y negrita
 - Administración (solo cuentas ADMIN): agregar, editar y borrar videos, cursos y eventos, ver inscritos y cambiar el rol de las cuentas
+
+## Recursos nativos
+
+| Recurso        | Para qué se usa                                                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Galería        | Elegir la foto de perfil (`GetContent`, no necesita permiso)                                                                                                                                              |
+| Notificaciones | Botón "Recordarme ver este video": a los 30 segundos llega un aviso, aunque la app esté cerrada (`AlarmManager` y `NotificationCompat`; en Android 13 o superior se pide el permiso `POST_NOTIFICATIONS`) |
+| WhatsApp       | Botones "Contactar por WhatsApp" en Eventos y "Consultar" en el detalle de un video (abren `wa.me` con un `Intent`)                                                                                       |
+| YouTube        | Reproductor dentro del detalle y botón "Abrir en YouTube"                                                                                                                                                 |
+| Internet       | Pedir los datos a la API y cargar videos y miniaturas                                                                                                                                                     |
 
 ## Tecnologías
 
@@ -103,15 +121,15 @@ Las tablas y los datos iniciales están en `backend/src/main/resources/db/migrat
 
 Todos parten con `/api/v1`. La lista completa, con ejemplos, está en Swagger.
 
-| Recurso | Endpoints |
-|---|---|
-| Videos | `GET /videos`, `GET /videos/{id}`, `POST /videos`, `PUT /videos/{id}`, `DELETE /videos/{id}` |
-| Cursos | `GET /cursos`, `GET /cursos/{id}`, `POST /cursos`, `PUT /cursos/{id}`, `DELETE /cursos/{id}` |
-| Eventos | `GET /eventos`, `GET /eventos/{id}`, `POST /eventos`, `PUT /eventos/{id}`, `DELETE /eventos/{id}`, `GET /eventos/{id}/inscripciones` |
-| Usuarios | `POST /usuarios`, `POST /usuarios/login`, `GET /usuarios`, `GET /usuarios/{id}`, `PUT /usuarios/{id}`, `PUT /usuarios/{id}/rol`, `DELETE /usuarios/{id}` |
-| Inscripciones | `POST /inscripciones`, `DELETE /inscripciones/{id}`, `GET /usuarios/{id}/inscripciones` |
-| Guardados y vistos | `GET/POST /usuarios/{id}/guardados`, `PUT/DELETE /usuarios/{id}/guardados/{videoId}`, `GET/POST /usuarios/{id}/vistos` |
-| Listas | `GET /categorias`, `GET /opciones-negocio` |
+| Recurso            | Endpoints                                                                                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Videos             | `GET /videos`, `GET /videos/{id}`, `POST /videos`, `PUT /videos/{id}`, `DELETE /videos/{id}`                                                             |
+| Cursos             | `GET /cursos`, `GET /cursos/{id}`, `POST /cursos`, `PUT /cursos/{id}`, `DELETE /cursos/{id}`                                                             |
+| Eventos            | `GET /eventos`, `GET /eventos/{id}`, `POST /eventos`, `PUT /eventos/{id}`, `DELETE /eventos/{id}`, `GET /eventos/{id}/inscripciones`                     |
+| Usuarios           | `POST /usuarios`, `POST /usuarios/login`, `GET /usuarios`, `GET /usuarios/{id}`, `PUT /usuarios/{id}`, `PUT /usuarios/{id}/rol`, `DELETE /usuarios/{id}` |
+| Inscripciones      | `POST /inscripciones`, `DELETE /inscripciones/{id}`, `GET /usuarios/{id}/inscripciones`                                                                  |
+| Guardados y vistos | `GET/POST /usuarios/{id}/guardados`, `PUT/DELETE /usuarios/{id}/guardados/{videoId}`, `GET/POST /usuarios/{id}/vistos`                                   |
+| Listas             | `GET /categorias`, `GET /opciones-negocio`                                                                                                               |
 
 ## Flujo de la app
 
@@ -148,13 +166,15 @@ La API queda en `http://localhost:8080`. Swagger está en `http://localhost:8080
 ### 3. App
 
 1. Clonar el repositorio:
-
+   
    ```bash
    git clone https://github.com/SoVegaM/Proyecto_Semestral_SoPa.git
    ```
 
 2. Abrir la carpeta del proyecto en Android Studio y esperar a que termine la sincronización de Gradle.
+
 3. Si Gradle falla por la versión de Java, elegir JDK 21 en **Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK**.
+
 4. Elegir el emulador y presionar **Run**.
 
 La app busca la API en `http://10.0.2.2:8080/`, que en el emulador es el `localhost` del computador. Para usar un celular físico, cambiar `API_URL` en `app/build.gradle.kts` por la IP del computador en la red (ej: `http://192.168.1.10:8080/`).
@@ -174,14 +194,43 @@ Los endpoints de administración (agregar, editar y borrar videos, cursos y even
 
 El APK de la versión final se genera en Android Studio con **Build > Generate Signed App Bundle or APK > APK**, usando la llave del equipo (`.jks`, alias `master-martini`) y la variante **release**. Queda en `app/release/app-release.apk`.
 
-La llave y sus contraseñas no se suben al repositorio (están en el `.gitignore`), igual que los APK generados. Para actualizar la app se usa siempre la misma llave, así el APK nuevo se instala encima del anterior.
-
-Para instalarlo en el emulador hay que desinstalar antes la versión que instala Android Studio, porque tiene otra firma (la de debug). También se puede instalar arrastrando el archivo `.apk` a la ventana del emulador.
-
 ## Pruebas
 
-Las pruebas de la API usan Kotest y MockK. Desde `backend/`:
+Todas usan Kotest y MockK, que reemplaza la base de datos o la API por datos de prueba. Así cada prueba revisa una sola regla, sin depender del servidor.
+
+### API (31 pruebas)
+
+Desde `backend/`:
 
 ```bash
 ./gradlew test
 ```
+
+| Archivo                  | Qué revisa                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `UsuarioServiceTest`     | Registro (correo en minúscula, correo repetido, nombre corto), ingreso con datos malos, perfil de negocio y que siempre quede al menos un admin              |
+| `InscripcionServiceTest` | Inscribirse con cupos, no inscribirse dos veces, sin cupos o en un evento que ya pasó, y el bloqueo del evento para que dos personas no tomen el último cupo |
+| `EventoServiceTest`      | Fechas pasadas al crear y editar, y no bajar los cupos por debajo de los inscritos                                                                           |
+| `VideoServiceTest`       | Listado y filtros, categoría que no existe, duración 0:00, búsqueda con `%` y no borrar el único video de un curso                                           |
+| `PermisoServiceTest`     | Que una cuenta ADMIN pase, que una CLIENTE reciba 403 y que sin cuenta o sin encabezado responda 401                                                         |
+
+### App
+
+Pruebas unitarias, desde la carpeta del proyecto:
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+- `EventosRepositoryTest`: los eventos que llegan de la API se convierten bien al modelo de la app.
+- `HomeViewModelTest`: el filtro por categoría de Inicio muestra solo los videos de esa categoría.
+
+Prueba de pantalla (Compose UI Test), con el emulador abierto:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest
+```
+
+- `EventosScreenTest`: con un ViewModel de prueba, la pantalla de Eventos muestra cada evento con sus cupos.
+
+En Android Studio también se pueden correr con clic derecho en `app/src/test` o `app/src/androidTest` > **Run Tests**.
